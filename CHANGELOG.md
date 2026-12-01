@@ -1,0 +1,150 @@
+# Changelog
+
+All notable changes to this plugin are documented here. This file follows the
+conventions of [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the
+project adheres loosely to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+The same changelog in WordPress.org readme format lives in `readme.txt`.
+
+## [1.3.3] — 2026-12-01
+
+### Fixed
+- **Data loss:** with "Delete originals" turned on, the converted files were
+  deleted together with the original and nothing was left of the image.
+- **Data loss:** deleting the generated files in Tools also deleted images
+  uploaded as WebP or AVIF, and converted files whose original no longer existed.
+- **Data loss:** "Regenerate WebP/AVIF" deleted converted files that could not be
+  created again because their original was gone.
+- **Data loss:** an empty or incomplete converted file counted as finished, so the
+  original could be deleted.
+- **Data loss:** when an image had been replaced under the same name, "Delete
+  originals" deleted the new original although a converted file still showed the
+  old image.
+- **Data loss:** after "Delete originals", WordPress gave the name of a deleted
+  original to the next upload, and converting that one overwrote the converted
+  files of the first image.
+- **Data loss:** an image uploaded as `photo.jpg.webp` next to `photo.jpg` was
+  overwritten by converting the latter. Such uploads get another name now.
+- Deleting an attachment whose originals are gone deletes its converted files as
+  well.
+- With Imagick every conversion failed ("Call to undefined method
+  Imagick::autoOrientImage()").
+- The `.htaccess` rules were missing after activation until the settings were saved.
+- File names with an upper-case extension (`.JPG`) are served converted as well.
+- Nginx snippet: browsers that accept AVIF got the original if only the WebP file
+  existed.
+- GD ignored the EXIF orientation of photos.
+- A folder PHP may not read ended the whole folder scan with a fatal error.
+- Image sizes with a numeric name and plugins that return nothing from
+  `mod_rewrite_rules` caused a fatal error.
+- Activation over the REST API did not recognise GD and wrote no rules.
+- `memory_limit` and the time limit are only ever raised, never lowered.
+- No deprecation notices on PHP 8.5.
+
+### Security
+- Names of folders are shown as plain text in the folder picker. A folder with a
+  crafted name could run a script in the browser of the administrator.
+
+### Changed
+- Converted files are written to a temporary file and renamed when complete.
+- All deleting of originals and converted files is in one class. Its rule: the
+  plugin never deletes the last usable copy of an image.
+
+### Documentation
+- Removed the description of four hooks the code never called
+  (`image_optim_sizes`, `image_optim_should_process`, `image_optim_enqueued`,
+  `image_optim_failed`).
+
+## [1.3.2] — 2026-04-23
+
+### Fixed
+- Dashbar now fits all 6 stat tiles on one row at wide viewports (no more
+  orphaned Failed cell).
+
+### Changed
+- Pill tabs are larger and use an accent gradient on the active tab for
+  clearer visual focus.
+
+## [1.3.1] — 2026-04-23
+
+### Changed
+- Admin UI polish: fullscreen layout (no longer clipped to 1180 px), gradient
+  hero header with plugin logo + primary CTA, pill-style segmented tabs,
+  larger stat tiles with gradient dashicons, shimmering progress bar,
+  dark terminal-style log console.
+
+## [1.3.0] — 2026-04-22
+
+### Changed
+- Admin UI redesign: card-based layout, always-visible dashboard bar, capability
+  chips, help tooltips, chip-style queue filters, progress bar with live ETA.
+- Log console restyled as a dark terminal with level prefixes (OK / SKIP / FAIL
+  / INFO) and nicer typography.
+
+### Added
+- "Optimized" column on the Media Library list view, showing per-attachment
+  WEBP/AVIF coverage ratio (e.g., "WEBP 12/12", "AVIF 0/12") with inline
+  Regenerate link.
+- Auto-refresh: dashboard + Bulk Convert stats update every 5 seconds while the
+  page is in the foreground (pauses when tab is hidden).
+- Live ETA in Bulk Convert based on 30-second rolling throughput window.
+- "Now processing" line showing the currently converting file.
+
+## [1.2.4] — 2026-04-22
+
+### Fixed
+- Capability probe now runs a real 1×1 encode test before reporting WebP/AVIF
+  support. Previously some Linux PHP builds reported AVIF support via
+  `gd_info()` when the runtime AV1 codec backend (aom / rav1e / svt-av1) was
+  actually missing, causing every conversion to fail with `No codec available`.
+  The General tab now correctly disables unsupported formats.
+
+## [1.2.3] — 2026-04-22
+
+### Fixed
+- `Queue::enqueue()` re-queues existing done / skipped rows in addition to
+  failed ones. Enqueuing a path explicitly (CLI or UI) always means "run this
+  now". Enables recovery after manually deleting broken sibling files on disk.
+
+## [1.2.2] — 2026-04-22
+
+### Fixed
+- GD and Imagick converters no longer leave zero-byte output files on encoder
+  failure. A zero-byte sibling would cause Apache's `.htaccess` `-f` check to
+  serve an empty response. Now treated as failure + partial file removed.
+
+## [1.2.1] — 2026-04-22
+
+### Fixed
+- Race condition in `Queue::claim_next()` caused parallel workers to exit early
+  (interpreting a lost race as "queue empty"), collapsing real parallelism to
+  a single worker. The method now retries internally on race loss.
+
+## [1.2.0] — 2026-04-22
+
+### Added
+- WP-CLI: `wp image-optim stats | queue | enqueue_media | enqueue_folder | run | convert | retry_failed | clear_done | reset`.
+- Media Library row action "Regenerate WebP/AVIF".
+- Attachment edit screen shows a status table per image size, with savings.
+- Tools tab: copy-to-clipboard for the Nginx snippet.
+- Starter `.pot` file for translators.
+
+## [1.1.0] — 2026-04-22
+
+### Added
+- jsTree folder picker in Bulk Convert — scan any folder inside the WordPress
+  root, not only the Media Library.
+- Path traversal protection on folder scan endpoints.
+
+## [1.0.0] — 2026-04-22
+
+### Added
+- Initial release.
+- JPG / JPEG / PNG / GIF → WebP + AVIF conversion via GD or Imagick.
+- DB-backed queue with `pending / processing / done / skipped / failed` states.
+- One image per AJAX request; WP-Cron fallback; retries on failure.
+- Preflight memory estimate to avoid OOM on large images.
+- Automatic Apache `.htaccess` rewrite, Nginx snippet for manual install.
+- Admin UI with General / Bulk Convert / Queue / Tools tabs.
+- On-upload async enqueue.
+- Multisite-safe (network-wide site options).

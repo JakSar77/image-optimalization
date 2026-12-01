@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256"
+     preserveAspectRatio="xMidYMid meet" shape-rendering="geometricPrecision">
+  <!--
+    Plugin icon for Image Optimalization.
+    256×256 master — exports cleanly to 128×128 and 256×256 PNG for WordPress.org.
+  -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1F2C5C"/>
+      <stop offset="100%" stop-color="#2E7CF6"/>
+    </linearGradient>
+    <linearGradient id="sun" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFE27A"/>
+      <stop offset="100%" stop-color="#FFB347"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Rounded square background -->
+  <rect x="0" y="0" width="256" height="256" rx="48" ry="48" fill="url(#bg)"/>
+
+  <!-- Photo frame -->
+  <rect x="40" y="52" width="176" height="128" rx="14" ry="14"
+        fill="none" stroke="#FFFFFF" stroke-width="10"/>
+
+  <!-- Sun / dot inside the frame -->
+  <circle cx="92" cy="92" r="14" fill="url(#sun)"/>
+
+  <!-- Two mountains inside the frame (classic image icon motif) -->
+  <path d="M56 170 L106 110 L142 150 L170 124 L200 170 Z"
+        fill="#FFFFFF" opacity="0.92"/>
+
+  <!-- Downward arrow = compression -->
+  <g transform="translate(128 198)">
+    <line x1="0" y1="-2" x2="0" y2="24" stroke="#FFFFFF" stroke-width="9" stroke-linecap="round"/>
+    <polyline points="-14,12 0,26 14,12" fill="none" stroke="#FFFFFF"
+              stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

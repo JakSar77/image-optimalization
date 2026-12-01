@@ -1,0 +1,243 @@
+<?php
+declare( strict_types=1 );
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Builds the Apache rules for .htaccess and a ready-to-paste Nginx snippet.
+ *
+ * Both do the same thing: the address in the browser stays as it is, only the file the server
+ * answers with changes.
+ */
+final class Image_Optim_Server_Config {
+
+	/**
+	 * Source extensions and their types. Settings are reduced to these keys, because they end up
+	 * inside regular expressions of a file that can take the whole site down.
+	 */
+	private const SOURCES = [
+		'jpg'  => 'image/jpeg',
+		'jpeg' => 'image/jpeg',
+		'png'  => 'image/png',
+		'gif'  => 'image/gif',
+	];
+
+	/**
+	 * Variant formats and their types. The order is the order of preference.
+	 */
+	private const VARIANTS = [
+		'avif' => 'image/avif',
+		'webp' => 'image/webp',
+	];
+
+	/**
+	 * Environment variable by which the Apache rules recognise their own internal redirect.
+	 */
+	private const MARK = 'IMAGE_OPTIM_VARIANT';
+
+	/**
+	 * Adds our rules to everything WordPress writes between its markers in .htaccess.
+	 */
+	public static function register(): void {
+		add_filter( 'mod_rewrite_rules', [ self::class, 'inject' ] );
+	}
+
+	/**
+	 * Puts the block in front of the WordPress rules, so that an image whose original is gone is
+	 * looked up here before the front controller takes the request over.
+	 *
+	 * @param mixed $default_rules Rules WordPress is about to write. Untyped, because other plugins may pass on anything.
+	 */
+	public static function inject( $default_rules ): string {
+		$default_rules = is_string( $default_rules ) ? $default_rules : '';
+		$block         = self::generate();
+
+		if ( '' === $block ) {
+			return $default_rules;
+		}
+
+		return rtrim( $block, "\r\n" ) . "\n\n" . $default_rules;
+	}
+
+	/**
+	 * Returns the Apache block, or an empty string when there is nothing to serve through rules.
+	 */
+	public static function generate(): string {
+		if ( ! get_site_option( 'image_optim_active', 0 ) || 'rewrite' !== Image_Optim_Settings::get( 'serve_method' ) ) {
+			return '';
+		}
+
+		$extensions = self::enabled( 'extensions', self::SOURCES );
+		$formats    = self::enabled( 'formats', self::VARIANTS );
+
+		if ( [] === $extensions || [] === $formats ) {
+			return '';
+		}
+
+		$lines = [ '# BEGIN Image Optimalization', '<IfModule mod_rewrite.c>', 'RewriteEngine On' ];
+
+		foreach ( $formats as $format ) {
+			array_push( $lines, ...self::type_rule( $format ) );
+		}
+
+		foreach ( $formats as $format ) {
+			array_push( $lines, ...self::variant_rule( $format, $extensions ) );
+		}
+
+		array_push( $lines, '</IfModule>', '# END Image Optimalization' );
+
+		/**
+		 * Filters the Apache block before it is written to .htaccess.
+		 *
+		 * @param string $block Complete block including the BEGIN and END comments.
+		 */
+		return (string) apply_filters( 'image_optim_htaccess', implode( "\n", $lines ) );
+	}
+
+	/**
+	 * Makes WordPress write .htaccess again, with or without our block.
+	 */
+	public static function flush(): void {
+		flush_rewrite_rules( true );
+	}
+
+	/**
+	 * Returns the configuration an administrator of an Nginx server has to paste by hand.
+	 *
+	 * The first variable holds the best accepted suffix and the second one the next best. Empty
+	 * suffixes (meaning the original) therefore only ever come after all accepted variants; one
+	 * variable per format would let an unaccepted AVIF try the original before the WebP file.
+	 */
+	public static function nginx_snippet(): string {
+		$extensions = self::enabled( 'extensions', self::SOURCES );
+
+		if ( [] === $extensions ) {
+			return '# No image extension is enabled in the plugin settings, there is nothing to serve.';
+		}
+
+		$lines = [
+			'# Part 1: paste into http { }, outside of any server { }.',
+			'# Picks file suffixes by the Accept header, an empty one means the original file.',
+			'map $http_accept $image_optim_first {',
+			"\t" . 'default "";',
+			"\t" . '"~*image/avif" ".avif";',
+			"\t" . '"~*image/webp" ".webp";',
+			'}',
+			'map $http_accept $image_optim_second {',
+			"\t" . 'default "";',
+			"\t" . '"~*image/webp" ".webp";',
+			'}',
+			'',
+			'# Part 2: paste into server { } of this site, above any other location for images.',
+			'location ~* "\.(?:' . implode( '|', $extensions ) . ')$" {',
+			"\t" . '# Not every Nginx version knows the type of AVIF and WebP files.',
+			"\t" . 'types {',
+		];
+
+		foreach ( self::extensions_by_type( $extensions ) as $type => $suffixes ) {
+			$lines[] = "\t\t" . $type . ' ' . implode( ' ', $suffixes ) . ';';
+		}
+
+		array_push(
+			$lines,
+			"\t" . '}',
+			"\t" . '# Headers added in server { } do not apply here, repeat those you need.',
+			"\t" . 'add_header Vary Accept always;',
+			"\t" . 'try_files $uri$image_optim_first $uri$image_optim_second $uri =404;',
+			'}'
+		);
+
+		return implode( "\n", $lines );
+	}
+
+	/**
+	 * Reads a list from the settings and keeps only values we know, in our own order.
+	 *
+	 * @param string                $setting Settings key.
+	 * @param array<string, string> $known   Allowed values as keys.
+	 * @return string[]
+	 */
+	private static function enabled( string $setting, array $known ): array {
+		$chosen = array_filter( (array) Image_Optim_Settings::get( $setting ), 'is_string' );
+
+		return array_values( array_intersect( array_keys( $known ), $chosen ) );
+	}
+
+	/**
+	 * Rule for the second pass, when a picked variant comes back as an internal redirect.
+	 *
+	 * Apache forgets a type that is set together with a per-directory redirect. Setting it here
+	 * also works without mod_mime, and the mark keeps direct requests for variants untouched. The
+	 * mark is renewed, so it survives if other rules redirect the request once more.
+	 *
+	 * @param string $format Variant format.
+	 * @return string[]
+	 */
+	private static function type_rule( string $format ): array {
+		$flags = 'T=' . self::VARIANTS[ $format ] . ',E=' . self::MARK . ':' . $format;
+
+		return [
+			'',
+			'# ' . $format . ': type of the file picked below',
+			'RewriteCond %{ENV:REDIRECT_' . self::MARK . '} =' . $format,
+			'RewriteRule \.' . $format . '$ - [' . $flags . ']',
+		];
+	}
+
+	/**
+	 * Rule that answers with one variant if the visitor accepts it and the file is there.
+	 *
+	 * The target is made of the requested path, so it fits whatever RewriteBase, aliases or the
+	 * document root look like. Three details are needed for that:
+	 *
+	 * - The path and the file must end with the same name. They do not when there is extra path
+	 *   info or when an earlier rule or an alias has led the request to a different file.
+	 * - Apache decodes the target once more, so a path with "%", "?" or "#" is escaped by the second
+	 *   OR branch. Common paths take the first one and get by without the expression.
+	 *   OpenLiteSpeed does not know the expression; the condition after it then keeps the original.
+	 * - "/." in front of the path vanishes again, but it keeps Apache from taking a path that begins
+	 *   like the directory on disk for a file path.
+	 *
+	 * @param string   $format     Variant format.
+	 * @param string[] $extensions Enabled source extensions.
+	 * @return string[]
+	 */
+	private static function variant_rule( string $format, array $extensions ): array {
+		$flags = 'NC,NS,L,E=' . self::MARK . ':' . $format;
+
+		return [
+			'',
+			'# ' . $format . ': pick the file',
+			'RewriteCond %{HTTP_ACCEPT} ' . self::VARIANTS[ $format ] . ' [NC]',
+			'RewriteCond %{QUERY_STRING} !no_' . $format,
+			'RewriteCond %{REQUEST_FILENAME}.' . $format . ' -f',
+			'RewriteCond %{REQUEST_FILENAME}::%{REQUEST_URI} /([^/]+)::.*/\1$ [NC]',
+			'RewriteCond %{REQUEST_URI} ^([^%?#]+)$ [OR]',
+			'RewriteCond expr "escape(%{REQUEST_URI}) =~ m#^(.+)$#"',
+			'RewriteCond %1 ^(/[\s\S]+)$',
+			'RewriteRule \.(?:' . implode( '|', $extensions ) . ')$ /.%1.' . $format . ' [' . $flags . ']',
+		];
+	}
+
+	/**
+	 * Groups extensions by type the way the Nginx "types" block wants them.
+	 *
+	 * That block replaces the inherited one, so the originals have to be listed as well.
+	 *
+	 * @param string[] $extensions Enabled source extensions.
+	 * @return array<string, string[]>
+	 */
+	private static function extensions_by_type( array $extensions ): array {
+		$types = [];
+
+		foreach ( self::VARIANTS as $format => $type ) {
+			$types[ $type ][] = $format;
+		}
+
+		foreach ( $extensions as $extension ) {
+			$types[ self::SOURCES[ $extension ] ][] = $extension;
+		}
+
+		return $types;
+	}
+}

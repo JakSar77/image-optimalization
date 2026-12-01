@@ -1,0 +1,551 @@
+# Copyright (C) 2026 Jakub Šarm
+# This file is distributed under the GPLv2 or later.
+msgid ""
+msgstr ""
+"Project-Id-Version: Image Optimalization 1.3.3\n"
+"Report-Msgid-Bugs-To: https://jakubsarm.eu/\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"POT-Creation-Date: 2026-12-01T16:03:57+00:00\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"X-Generator: WP-CLI 2.12.0\n"
+"X-Domain: image-optimalization\n"
+
+#. Plugin Name of the plugin
+#: image-optimalization.php
+#: includes/admin/class-admin.php:21
+#: includes/admin/class-admin.php:22
+#: includes/admin/class-admin.php:152
+#: includes/integrations/class-media-library.php:215
+msgid "Image Optimalization"
+msgstr ""
+
+#. Plugin URI of the plugin
+#. Author URI of the plugin
+#: image-optimalization.php
+msgid "https://jakubsarm.eu/"
+msgstr ""
+
+#. Description of the plugin
+#: image-optimalization.php
+msgid "Convert JPG, PNG and GIF images to WebP and AVIF. Image-per-request queue, stable on large files, no cloud, no API keys."
+msgstr ""
+
+#. Author of the plugin
+#: image-optimalization.php
+msgid "Jakub Šarm"
+msgstr ""
+
+#: includes/admin/class-admin.php:34
+#: includes/admin/class-admin.php:234
+msgid "Settings"
+msgstr ""
+
+#: includes/admin/class-admin.php:73
+msgid "Starting…"
+msgstr ""
+
+#: includes/admin/class-admin.php:74
+msgid "Queue is empty. Done."
+msgstr ""
+
+#: includes/admin/class-admin.php:75
+msgid "Working…"
+msgstr ""
+
+#: includes/admin/class-admin.php:76
+msgid "Stopped."
+msgstr ""
+
+#: includes/admin/class-admin.php:77
+msgid "Error: "
+msgstr ""
+
+#: includes/admin/class-admin.php:78
+msgid "This will empty the queue. Continue?"
+msgstr ""
+
+#: includes/admin/class-admin.php:79
+msgid "Pick at least one folder in the tree."
+msgstr ""
+
+#: includes/admin/class-admin.php:80
+msgid "Scanning folders…"
+msgstr ""
+
+#: includes/admin/class-admin.php:81
+#, php-format
+msgid "Scanned %1$d files, enqueued %2$d images."
+msgstr ""
+
+#: includes/admin/class-admin.php:82
+#, php-format
+msgid "Enqueued %d items."
+msgstr ""
+
+#: includes/admin/class-admin.php:83
+msgid "Nothing new to enqueue."
+msgstr ""
+
+#: includes/admin/class-admin.php:84
+#, php-format
+msgid "%s left"
+msgstr ""
+
+#: includes/admin/class-admin.php:85
+msgid "Queue ready — press \"Start converting\"."
+msgstr ""
+
+#: includes/admin/class-admin.php:86
+msgid "All caught up. No pending items."
+msgstr ""
+
+#: includes/admin/class-admin.php:87
+msgid "✓ Copied"
+msgstr ""
+
+#: includes/admin/class-admin.php:88
+msgid "Press Ctrl+C"
+msgstr ""
+
+#: includes/admin/class-admin.php:107
+msgid "Settings saved."
+msgstr ""
+
+#: includes/admin/class-admin.php:156
+msgid "Convert JPG / PNG / GIF to WebP and AVIF. Stable on large files, no cloud, no API keys."
+msgstr ""
+
+#: includes/admin/class-admin.php:164
+#, php-format
+msgid "Convert %s pending"
+msgstr ""
+
+#: includes/admin/class-admin.php:166
+#: includes/admin/class-admin.php:235
+msgid "Bulk Convert"
+msgstr ""
+
+#: includes/admin/class-admin.php:187
+msgid "Saved"
+msgstr ""
+
+#: includes/admin/class-admin.php:194
+#: includes/admin/class-tab-queue.php:22
+msgid "Done"
+msgstr ""
+
+#: includes/admin/class-admin.php:201
+#: includes/admin/class-tab-queue.php:20
+msgid "Pending"
+msgstr ""
+
+#: includes/admin/class-admin.php:208
+#: includes/admin/class-tab-general.php:102
+#: includes/admin/class-tab-queue.php:21
+msgid "Processing"
+msgstr ""
+
+#: includes/admin/class-admin.php:217
+#: includes/admin/class-tab-queue.php:23
+msgid "Skipped"
+msgstr ""
+
+#: includes/admin/class-admin.php:224
+#: includes/admin/class-tab-queue.php:24
+msgid "Failed"
+msgstr ""
+
+#: includes/admin/class-admin.php:236
+msgid "Queue"
+msgstr ""
+
+#: includes/admin/class-admin.php:237
+msgid "Tools"
+msgstr ""
+
+#: includes/admin/class-tab-bulk.php:17
+#: includes/admin/class-tab-bulk.php:24
+msgid "Scan Media Library"
+msgstr ""
+
+#: includes/admin/class-tab-bulk.php:18
+msgid "Enqueues every image attachment and all its generated sizes."
+msgstr ""
+
+#: includes/admin/class-tab-bulk.php:21
+msgid "Only images without an existing .webp/.avif sibling"
+msgstr ""
+
+#: includes/admin/class-tab-bulk.php:30
+msgid "Or pick custom folders"
+msgstr ""
+
+#: includes/admin/class-tab-bulk.php:31
+msgid "Scans any folder under the WordPress root (subfolders included). Use this for images outside the Media Library."
+msgstr ""
+
+#: includes/admin/class-tab-bulk.php:34
+msgid "Scan selected folders"
+msgstr ""
+
+#: includes/admin/class-tab-bulk.php:40
+msgid "Run the queue"
+msgstr ""
+
+#: includes/admin/class-tab-bulk.php:42
+msgid "Processed one image per HTTP request. You can close this tab — background WP-Cron keeps going. For fastest bulk use WP-CLI:"
+msgstr ""
+
+#: includes/admin/class-tab-bulk.php:47
+msgid "Start converting"
+msgstr ""
+
+#: includes/admin/class-tab-bulk.php:50
+msgid "Pause"
+msgstr ""
+
+#: includes/admin/class-tab-bulk.php:58
+msgid "Queue has pending items. Press \"Start converting\"."
+msgstr ""
+
+#: includes/admin/class-tab-bulk.php:59
+msgid "Idle."
+msgstr ""
+
+#: includes/admin/class-tab-bulk.php:65
+msgid "Now:"
+msgstr ""
+
+#: includes/admin/class-tab-general.php:13
+msgid "Server capabilities"
+msgstr ""
+
+#: includes/admin/class-tab-general.php:15
+msgid "Detected by running a real 1×1 encode test on your server, not just header checks."
+msgstr ""
+
+#: includes/admin/class-tab-general.php:37
+msgid "Output formats"
+msgstr ""
+
+#: includes/admin/class-tab-general.php:38
+msgid "Pick the formats to generate alongside your originals. Browsers choose the best one automatically."
+msgstr ""
+
+#: includes/admin/class-tab-general.php:41
+msgid "Generate"
+msgstr ""
+
+#: includes/admin/class-tab-general.php:48
+#: includes/admin/class-tab-general.php:56
+msgid "(not supported)"
+msgstr ""
+
+#: includes/admin/class-tab-general.php:64
+msgid "WebP quality"
+msgstr ""
+
+#: includes/admin/class-tab-general.php:65
+msgid "Higher = bigger file, better quality. 80–85 is a good balance."
+msgstr ""
+
+#: includes/admin/class-tab-general.php:75
+msgid "AVIF quality"
+msgstr ""
+
+#: includes/admin/class-tab-general.php:76
+msgid "AVIF uses a different scale than WebP. 55–65 already matches WebP 80–85 quality visually."
+msgstr ""
+
+#: includes/admin/class-tab-general.php:85
+msgid "Convert extensions"
+msgstr ""
+
+#: includes/admin/class-tab-general.php:103
+msgid "How and when conversions run on your server."
+msgstr ""
+
+#: includes/admin/class-tab-general.php:107
+msgid "Engine"
+msgstr ""
+
+#: includes/admin/class-tab-general.php:108
+msgid "Imagick is usually better with large files. Auto picks whichever is available."
+msgstr ""
+
+#: includes/admin/class-tab-general.php:112
+msgid "Auto (prefer Imagick)"
+msgstr ""
+
+#: includes/admin/class-tab-general.php:120
+msgid "Convert on upload"
+msgstr ""
+
+#: includes/admin/class-tab-general.php:124
+msgid "Enqueue automatically on new uploads"
+msgstr ""
+
+#: includes/admin/class-tab-general.php:126
+msgid "Runs in the background via cron. Upload itself stays snappy."
+msgstr ""
+
+#: includes/admin/class-tab-general.php:131
+msgid "Skip if output is larger"
+msgstr ""
+
+#: includes/admin/class-tab-general.php:135
+msgid "Discard the converted file if it is not smaller than the original"
+msgstr ""
+
+#: includes/admin/class-tab-general.php:142
+msgid "Max source size"
+msgstr ""
+
+#: includes/admin/class-tab-general.php:143
+msgid "Files above this are skipped before loading, to avoid PHP OOM on huge originals."
+msgstr ""
+
+#: includes/admin/class-tab-general.php:150
+msgid "Force convert anyway (may crash PHP)"
+msgstr ""
+
+#: includes/admin/class-tab-general.php:158
+msgid "Serving"
+msgstr ""
+
+#: includes/admin/class-tab-general.php:159
+msgid "Which variant visitors get. Original URLs never change."
+msgstr ""
+
+#: includes/admin/class-tab-general.php:163
+msgid "Method"
+msgstr ""
+
+#: includes/admin/class-tab-general.php:164
+msgid "Apache mod_rewrite is the recommended default. For Nginx, switch to None and see the snippet in Tools."
+msgstr ""
+
+#: includes/admin/class-tab-general.php:168
+msgid "Apache rewrite (.htaccess)"
+msgstr ""
+
+#: includes/admin/class-tab-general.php:169
+msgid "None — I handle it (Nginx, custom, CDN)"
+msgstr ""
+
+#: includes/admin/class-tab-general.php:171
+msgid "Browsers that support AVIF get AVIF; others get WebP; the rest get the original."
+msgstr ""
+
+#: includes/admin/class-tab-general.php:178
+msgid "Logging"
+msgstr ""
+
+#: includes/admin/class-tab-general.php:180
+#: includes/admin/class-tab-tools.php:53
+msgid "Error log"
+msgstr ""
+
+#: includes/admin/class-tab-general.php:184
+msgid "Write errors and skips to the database log"
+msgstr ""
+
+#: includes/admin/class-tab-general.php:187
+msgid "Keep at most"
+msgstr ""
+
+#: includes/admin/class-tab-general.php:189
+msgid "rows"
+msgstr ""
+
+#: includes/admin/class-tab-general.php:198
+msgid "Danger zone"
+msgstr ""
+
+#: includes/admin/class-tab-general.php:200
+msgid "Delete originals"
+msgstr ""
+
+#: includes/admin/class-tab-general.php:204
+msgid "Delete JPG/PNG/GIF once all enabled formats exist"
+msgstr ""
+
+#: includes/admin/class-tab-general.php:208
+msgid "Warning:"
+msgstr ""
+
+#: includes/admin/class-tab-general.php:209
+msgid "Once the originals are deleted, your pictures exist only as the converted files. Visitors reach those files through the rules this plugin writes, so the pictures stop loading when you switch the plugin off, and a browser that supports neither WebP nor AVIF shows nothing. Make a backup first, because the plugin cannot bring the originals back."
+msgstr ""
+
+#: includes/admin/class-tab-general.php:216
+msgid "Save changes"
+msgstr ""
+
+#: includes/admin/class-tab-queue.php:19
+msgid "All"
+msgstr ""
+
+#: includes/admin/class-tab-queue.php:28
+msgid "Queue rows"
+msgstr ""
+
+#: includes/admin/class-tab-queue.php:44
+msgid "Retry failed"
+msgstr ""
+
+#: includes/admin/class-tab-queue.php:45
+msgid "Clear done & skipped"
+msgstr ""
+
+#: includes/admin/class-tab-queue.php:46
+msgid "Reset whole queue"
+msgstr ""
+
+#: includes/admin/class-tab-queue.php:53
+#: includes/admin/class-tab-tools.php:77
+msgid "File"
+msgstr ""
+
+#: includes/admin/class-tab-queue.php:54
+#: includes/admin/class-tab-tools.php:76
+msgid "Fmt"
+msgstr ""
+
+#: includes/admin/class-tab-queue.php:55
+msgid "Status"
+msgstr ""
+
+#: includes/admin/class-tab-queue.php:56
+msgid "Tries"
+msgstr ""
+
+#: includes/admin/class-tab-queue.php:57
+msgid "Size before → after"
+msgstr ""
+
+#: includes/admin/class-tab-queue.php:58
+#: includes/admin/class-tab-tools.php:78
+msgid "Message"
+msgstr ""
+
+#: includes/admin/class-tab-queue.php:63
+msgid "Nothing in this filter."
+msgstr ""
+
+#: includes/admin/class-tab-tools.php:20
+msgid "Nginx snippet"
+msgstr ""
+
+#: includes/admin/class-tab-tools.php:22
+msgid "Paste into your Nginx config if you set Serving method to None. The map goes into http {}, the location into server {}."
+msgstr ""
+
+#: includes/admin/class-tab-tools.php:26
+msgid "Copy to clipboard"
+msgstr ""
+
+#: includes/admin/class-tab-tools.php:36
+msgid "Delete output files"
+msgstr ""
+
+#: includes/admin/class-tab-tools.php:38
+msgid "Removes the generated .webp / .avif files inside uploads. Originals, images you uploaded as WebP or AVIF, and files whose original no longer exists are kept. Use before uninstalling if you want a clean slate."
+msgstr ""
+
+#: includes/admin/class-tab-tools.php:42
+msgid "Delete all generated .webp files in uploads/?"
+msgstr ""
+
+#: includes/admin/class-tab-tools.php:43
+msgid "Delete generated .webp"
+msgstr ""
+
+#: includes/admin/class-tab-tools.php:46
+msgid "Delete all generated .avif files in uploads/?"
+msgstr ""
+
+#: includes/admin/class-tab-tools.php:47
+msgid "Delete generated .avif"
+msgstr ""
+
+#: includes/admin/class-tab-tools.php:55
+msgid "Recent conversion errors and skips. Rotates automatically."
+msgstr ""
+
+#: includes/admin/class-tab-tools.php:58
+msgid "Clear log"
+msgstr ""
+
+#: includes/admin/class-tab-tools.php:66
+msgid "Log entries"
+msgstr ""
+
+#: includes/admin/class-tab-tools.php:69
+msgid "No log entries."
+msgstr ""
+
+#: includes/admin/class-tab-tools.php:74
+msgid "When"
+msgstr ""
+
+#: includes/admin/class-tab-tools.php:75
+msgid "Level"
+msgstr ""
+
+#: includes/admin/class-tab-tools.php:111
+#, php-format
+msgid "Deleted %d .%s files."
+msgstr ""
+
+#: includes/admin/class-tab-tools.php:116
+msgid "Log cleared."
+msgstr ""
+
+#: includes/class-plugin.php:105
+msgid "The plugin cannot be activated: this server needs GD or Imagick with WebP or AVIF support."
+msgstr ""
+
+#: includes/class-plugin.php:106
+msgid "Activation failed"
+msgstr ""
+
+#: includes/integrations/class-media-library.php:36
+msgid "Optimized"
+msgstr ""
+
+#: includes/integrations/class-media-library.php:83
+#: includes/integrations/class-media-library.php:95
+msgid "sizes"
+msgstr ""
+
+#: includes/integrations/class-media-library.php:122
+msgid "Regenerate"
+msgstr ""
+
+#: includes/integrations/class-media-library.php:154
+#: includes/integrations/class-media-library.php:212
+msgid "Regenerate WebP/AVIF"
+msgstr ""
+
+#: includes/integrations/class-media-library.php:248
+#: includes/workers/class-ajax-worker.php:115
+msgid "Permission denied."
+msgstr ""
+
+#: includes/integrations/class-media-library.php:252
+msgid "Missing attachment."
+msgstr ""
+
+#: includes/integrations/class-media-library.php:258
+msgid "Attachment file not found."
+msgstr ""
+
+#: includes/workers/class-ajax-worker.php:50
+#: includes/workers/class-ajax-worker.php:135
+msgid "No target formats selected."
+msgstr ""

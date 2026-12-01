@@ -1,0 +1,20 @@
+<?php
+declare( strict_types=1 );
+
+defined( 'ABSPATH' ) || exit;
+
+interface Image_Optim_Converter {
+
+	/**
+	 * Convert a single source file to the given target format.
+	 *
+	 * @param string $source_path Absolute path to source image.
+	 * @param string $format      'webp' or 'avif'.
+	 * @param int    $quality     1..100
+	 */
+	public function convert( string $source_path, string $format, int $quality ): Image_Optim_Converter_Result;
+
+	public function supports( string $format ): bool;
+
+	public function name(): string;
+}

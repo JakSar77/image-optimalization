@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1544" height="500" viewBox="0 0 1544 500"
+     preserveAspectRatio="xMidYMid meet" shape-rendering="geometricPrecision">
+  <!--
+    Plugin banner for Image Optimalization.
+    1544×500 master — exports cleanly to 772×250 (normal) and 1544×500 (retina) PNG.
+  -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1F2C5C"/>
+      <stop offset="55%" stop-color="#2448A8"/>
+      <stop offset="100%" stop-color="#2E7CF6"/>
+    </linearGradient>
+    <linearGradient id="sun" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFE27A"/>
+      <stop offset="100%" stop-color="#FFB347"/>
+    </linearGradient>
+    <filter id="soft" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="10"/>
+    </filter>
+  </defs>
+
+  <!-- Full-bleed gradient background -->
+  <rect x="0" y="0" width="1544" height="500" fill="url(#bg)"/>
+
+  <!-- Ambient glow top-right -->
+  <circle cx="1380" cy="120" r="240" fill="#FFFFFF" opacity="0.05"/>
+  <circle cx="1420" cy="200" r="140" fill="#FFFFFF" opacity="0.06"/>
+
+  <!-- LEFT: product name + tagline -->
+  <g font-family="Inter, -apple-system, Segoe UI, Helvetica, Arial, sans-serif" fill="#FFFFFF">
+    <text x="80" y="200" font-size="88" font-weight="800" letter-spacing="-2">Image Optimalization</text>
+    <text x="80" y="260" font-size="34" font-weight="400" opacity="0.88">
+      Convert JPG, PNG and GIF to WebP and AVIF
+    </text>
+    <text x="80" y="306" font-size="34" font-weight="400" opacity="0.72">
+      One image per request. Stable on large files. No cloud.
+    </text>
+
+    <!-- Feature badges row -->
+    <g transform="translate(80 360)">
+      <g transform="translate(0 0)">
+        <rect x="0" y="0" width="180" height="48" rx="24" fill="#FFFFFF" opacity="0.14"/>
+        <text x="90" y="32" text-anchor="middle" font-size="22" font-weight="600">Free &amp; GPLv2</text>
+      </g>
+      <g transform="translate(200 0)">
+        <rect x="0" y="0" width="180" height="48" rx="24" fill="#FFFFFF" opacity="0.14"/>
+        <text x="90" y="32" text-anchor="middle" font-size="22" font-weight="600">WP-CLI ready</text>
+      </g>
+      <g transform="translate(400 0)">
+        <rect x="0" y="0" width="220" height="48" rx="24" fill="#FFFFFF" opacity="0.14"/>
+        <text x="110" y="32" text-anchor="middle" font-size="22" font-weight="600">Parallel workers</text>
+      </g>
+    </g>
+  </g>
+
+  <!-- RIGHT: before/after illustration -->
+  <g transform="translate(1020 95)">
+    <!-- JPG "before" card -->
+    <g transform="translate(0 40)">
+      <rect x="0" y="0" width="180" height="220" rx="14" fill="#FFFFFF" opacity="0.95"/>
+      <rect x="14" y="14" width="152" height="150" rx="8" fill="#D8E6FF"/>
+      <!-- Tiny mountains inside -->
+      <path d="M22 160 L58 112 L88 140 L114 118 L158 160 Z" fill="#2E7CF6" opacity="0.85"/>
+      <circle cx="46" cy="46" r="10" fill="url(#sun)"/>
+      <text x="90" y="196" text-anchor="middle"
+            font-family="Inter, -apple-system, Segoe UI, Helvetica, Arial, sans-serif"
+            font-size="22" font-weight="700" fill="#1F2C5C">JPG</text>
+      <text x="90" y="214" text-anchor="middle"
+            font-family="Inter, -apple-system, Segoe UI, Helvetica, Arial, sans-serif"
+            font-size="13" fill="#5A6B8A">226 kB</text>
+    </g>
+
+    <!-- Arrow -->
+    <g transform="translate(205 140)" stroke="#FFFFFF" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <line x1="0" y1="20" x2="44" y2="20"/>
+      <polyline points="30,6 44,20 30,34"/>
+    </g>
+
+    <!-- WEBP "after" card -->
+    <g transform="translate(265 20)">
+      <rect x="0" y="0" width="180" height="220" rx="14" fill="#FFFFFF"/>
+      <rect x="14" y="14" width="152" height="150" rx="8" fill="#C8F3E0"/>
+      <path d="M22 160 L58 112 L88 140 L114 118 L158 160 Z" fill="#1DBA7C"/>
+      <circle cx="46" cy="46" r="10" fill="url(#sun)"/>
+      <text x="90" y="196" text-anchor="middle"
+            font-family="Inter, -apple-system, Segoe UI, Helvetica, Arial, sans-serif"
+            font-size="22" font-weight="700" fill="#1F2C5C">WEBP</text>
+      <text x="90" y="214" text-anchor="middle"
+            font-family="Inter, -apple-system, Segoe UI, Helvetica, Arial, sans-serif"
+            font-size="13" fill="#17915E">138 kB · -39%</text>
+    </g>
+
+    <!-- AVIF "after" card -->
+    <g transform="translate(265 260)">
+      <rect x="0" y="0" width="180" height="120" rx="14" fill="#FFFFFF"/>
+      <rect x="14" y="14" width="80" height="92" rx="8" fill="#E3D9FF"/>
+      <path d="M18 100 L36 74 L50 88 L60 78 L92 100 Z" fill="#6B4BE0"/>
+      <text x="130" y="52" text-anchor="middle"
+            font-family="Inter, -apple-system, Segoe UI, Helvetica, Arial, sans-serif"
+            font-size="22" font-weight="700" fill="#1F2C5C">AVIF</text>
+      <text x="130" y="78" text-anchor="middle"
+            font-family="Inter, -apple-system, Segoe UI, Helvetica, Arial, sans-serif"
+            font-size="13" fill="#5436BC">-55%</text>
+    </g>
+  </g>
+</svg>
