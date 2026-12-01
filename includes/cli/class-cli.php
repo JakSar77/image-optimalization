@@ -8,22 +8,22 @@ defined( 'ABSPATH' ) || exit;
  * ideal for heavy image processing: a crash on one file doesn't poison
  * the rest of the run.
  *
- *   wp image-optim stats
- *   wp image-optim queue
- *   wp image-optim enqueue_media [--only-missing]
- *   wp image-optim enqueue_folder <path> [--only-missing]
- *   wp image-optim run [--limit=<N>] [--stop-on-fail]
- *   wp image-optim convert <path> [--format=webp|avif|both]
- *   wp image-optim retry_failed
- *   wp image-optim reset
+ *   wp lighter-images stats
+ *   wp lighter-images queue
+ *   wp lighter-images enqueue_media [--only-missing]
+ *   wp lighter-images enqueue_folder <path> [--only-missing]
+ *   wp lighter-images run [--limit=<N>] [--stop-on-fail]
+ *   wp lighter-images convert <path> [--format=webp|avif|both]
+ *   wp lighter-images retry_failed
+ *   wp lighter-images reset
  */
-final class Image_Optim_CLI {
+final class Lighter_Images_CLI {
 
 	public static function register(): void {
 		if ( ! defined( 'WP_CLI' ) || ! WP_CLI ) {
 			return;
 		}
-		WP_CLI::add_command( 'image-optim', self::class );
+		WP_CLI::add_command( 'lighter-images', self::class );
 	}
 
 	/**
@@ -31,11 +31,11 @@ final class Image_Optim_CLI {
 	 *
 	 * ## EXAMPLES
 	 *
-	 *     wp image-optim stats
+	 *     wp lighter-images stats
 	 */
 	public function stats(): void {
-		$stats   = Image_Optim_Queue::stats();
-		$savings = Image_Optim_Queue::total_savings();
+		$stats   = Lighter_Images_Queue::stats();
+		$savings = Lighter_Images_Queue::total_savings();
 		WP_CLI::log( sprintf(
 			"pending=%d  processing=%d  done=%d  skipped=%d  failed=%d",
 			$stats['pending'], $stats['processing'], $stats['done'], $stats['skipped'], $stats['failed']
@@ -70,7 +70,7 @@ final class Image_Optim_CLI {
 	public function queue( array $args, array $assoc_args ): void {
 		$status = $assoc_args['status'] ?? '';
 		$limit  = (int) ( $assoc_args['limit'] ?? 50 );
-		$rows   = Image_Optim_Queue::recent( $status, $limit );
+		$rows   = Lighter_Images_Queue::recent( $status, $limit );
 		if ( ! $rows ) {
 			WP_CLI::log( '(empty)' );
 			return;
@@ -88,8 +88,8 @@ final class Image_Optim_CLI {
 	 */
 	public function enqueue_media( array $args, array $assoc_args ): void {
 		$only_missing = isset( $assoc_args['only-missing'] );
-		$formats      = (array) Image_Optim_Settings::get( 'formats' );
-		$extensions   = (array) Image_Optim_Settings::get( 'extensions' );
+		$formats      = Lighter_Images_Settings::formats();
+		$extensions   = (array) Lighter_Images_Settings::get( 'extensions' );
 
 		$upload  = wp_upload_dir();
 		$basedir = trailingslashit( $upload['basedir'] );
@@ -128,7 +128,7 @@ final class Image_Optim_CLI {
 					if ( $only_missing && file_exists( $p . '.' . $fmt ) ) {
 						continue;
 					}
-					Image_Optim_Queue::enqueue( $p, $fmt, (int) $attachment_id, 10 );
+					Lighter_Images_Queue::enqueue( $p, $fmt, (int) $attachment_id );
 					$added++;
 				}
 			}
@@ -151,8 +151,8 @@ final class Image_Optim_CLI {
 	public function enqueue_folder( array $args, array $assoc_args ): void {
 		$path         = (string) ( $args[0] ?? '' );
 		$only_missing = isset( $assoc_args['only-missing'] );
-		$formats      = (array) Image_Optim_Settings::get( 'formats' );
-		$extensions   = (array) Image_Optim_Settings::get( 'extensions' );
+		$formats      = Lighter_Images_Settings::formats();
+		$extensions   = (array) Lighter_Images_Settings::get( 'extensions' );
 
 		$abs = realpath( $path ) ?: realpath( ABSPATH . ltrim( $path, '/\\' ) );
 		if ( ! $abs || ! is_dir( $abs ) ) {
@@ -184,7 +184,7 @@ final class Image_Optim_CLI {
 				if ( $only_missing && file_exists( $p . '.' . $fmt ) ) {
 					continue;
 				}
-				Image_Optim_Queue::enqueue( $p, $fmt, null, 10 );
+				Lighter_Images_Queue::enqueue( $p, $fmt );
 				$added++;
 			}
 		}
@@ -219,34 +219,24 @@ final class Image_Optim_CLI {
 				break;
 			}
 
-			$row = Image_Optim_Queue::claim_next();
+			$row = Lighter_Images_Queue::claim_next();
 			if ( ! $row ) {
 				break;
 			}
 
-			$id     = (int) $row['id'];
-			$path   = (string) $row['source_path'];
-			$format = (string) $row['target_format'];
+			$path    = (string) $row['source_path'];
+			$format  = (string) $row['target_format'];
+			$outcome = Lighter_Images_Conversion::process( $row );
 
-			try {
-				$outcome = self::process_row( $id, $path, $format, (int) $row['attempts'] );
-				if ( $outcome === 'done' ) {
-					$done++;
-					WP_CLI::log( "  OK   [{$format}] {$path}" );
-				} elseif ( $outcome === 'skipped' ) {
-					$skip++;
-					WP_CLI::log( "  SKIP [{$format}] {$path}" );
-				} else {
-					$fail++;
-					WP_CLI::warning( "  FAIL [{$format}] {$path}" );
-					if ( $stop_on_fail ) {
-						break;
-					}
-				}
-			} catch ( \Throwable $e ) {
+			if ( $outcome === 'done' ) {
+				$done++;
+				WP_CLI::log( "  OK   [{$format}] {$path}" );
+			} elseif ( $outcome === 'skipped' ) {
+				$skip++;
+				WP_CLI::log( "  SKIP [{$format}] {$path}" );
+			} else {
 				$fail++;
-				Image_Optim_Queue::mark_failed( $id, 'cli uncaught: ' . $e->getMessage(), (int) $row['attempts'] );
-				WP_CLI::warning( "  FAIL [{$format}] {$path}: " . $e->getMessage() );
+				WP_CLI::warning( "  FAIL [{$format}] {$path}" );
 				if ( $stop_on_fail ) {
 					break;
 				}
@@ -280,15 +270,15 @@ final class Image_Optim_CLI {
 			WP_CLI::error( "file not found: {$path}" );
 		}
 		$fmt = (string) ( $assoc_args['format'] ?? 'both' );
-		$formats = $fmt === 'both' ? [ 'webp', 'avif' ] : [ $fmt ];
+		$formats = $fmt === 'both' ? Lighter_Images_Settings::producible( Lighter_Images_Variants::FORMATS ) : [ $fmt ];
 
 		foreach ( $formats as $format ) {
-			Image_Optim_Queue::enqueue( str_replace( '\\', '/', realpath( $path ) ), $format, null, 1 );
+			Lighter_Images_Queue::enqueue( str_replace( '\\', '/', realpath( $path ) ), $format, null, 1 );
 		}
 
 		// Drain just our items — they have priority 1 so claim_next will grab them first.
-		while ( $row = Image_Optim_Queue::claim_next() ) {
-			$outcome = self::process_row( (int) $row['id'], (string) $row['source_path'], (string) $row['target_format'], (int) $row['attempts'] );
+		while ( $row = Lighter_Images_Queue::claim_next() ) {
+			$outcome = Lighter_Images_Conversion::process( $row );
 			WP_CLI::log( strtoupper( $outcome ) . "  [{$row['target_format']}] {$row['source_path']}" );
 			if ( (int) $row['priority'] > 1 ) {
 				break; // stop once we're past our enqueued items
@@ -297,82 +287,19 @@ final class Image_Optim_CLI {
 	}
 
 	public function retry_failed(): void {
-		$n = Image_Optim_Queue::retry_failed();
+		$n = Lighter_Images_Queue::retry_failed();
+		Lighter_Images_Background::wake_for_urgent();
 		WP_CLI::success( "retrying {$n} failed items" );
 	}
 
 	public function reset(): void {
-		Image_Optim_Queue::reset_all();
+		Lighter_Images_Queue::reset_all();
+		Lighter_Images_Background::reset();
 		WP_CLI::success( 'queue reset' );
 	}
 
 	public function clear_done(): void {
-		$n = Image_Optim_Queue::clear_done();
+		$n = Lighter_Images_Queue::clear_done();
 		WP_CLI::success( "cleared {$n} rows" );
-	}
-
-	/**
-	 * Shared row processor. Returns 'done' | 'skipped' | 'failed'.
-	 */
-	private static function process_row( int $id, string $path, string $format, int $attempts ): string {
-		$check = Image_Optim_Preflight::check_image( $path );
-		if ( ! $check['ok'] ) {
-			Image_Optim_Queue::mark_skipped( $id, $check['reason'] );
-			Image_Optim_Logger::info( 'skip: ' . $check['reason'], $path, $format );
-			return 'skipped';
-		}
-
-		Image_Optim_Conversion::extend_limits();
-
-		$converter = self::pick_converter( $format );
-		if ( ! $converter ) {
-			Image_Optim_Queue::mark_failed( $id, "no converter supports {$format}", Image_Optim_Queue::MAX_ATTEMPTS );
-			return 'failed';
-		}
-
-		$quality = $format === 'webp'
-			? (int) Image_Optim_Settings::get( 'webp_quality' )
-			: (int) Image_Optim_Settings::get( 'avif_quality' );
-		$quality = (int) apply_filters( 'image_optim_quality', $quality, $format, $path );
-
-		$result = $converter->convert( $path, $format, $quality );
-		if ( ! $result->success ) {
-			if ( $result->skipped_reason !== null ) {
-				Image_Optim_Queue::mark_skipped( $id, $result->skipped_reason );
-				return 'skipped';
-			}
-			Image_Optim_Queue::mark_failed( $id, (string) $result->error, $attempts );
-			Image_Optim_Logger::error( (string) $result->error, $path, $format );
-			return 'failed';
-		}
-
-		$rejected = Image_Optim_Conversion::reject_if_not_smaller( $result );
-		if ( $rejected !== null ) {
-			Image_Optim_Queue::mark_skipped( $id, $rejected );
-			return 'skipped';
-		}
-
-		Image_Optim_Queue::mark_done( $id, $result->size_before, $result->size_after );
-		return 'done';
-	}
-
-	private static function pick_converter( string $format ): ?Image_Optim_Converter {
-		$pref    = (string) Image_Optim_Settings::get( 'method' );
-		$imagick = new Image_Optim_Imagick_Converter();
-		$gd      = new Image_Optim_GD_Converter();
-
-		if ( $pref === 'imagick' && $imagick->supports( $format ) ) {
-			return $imagick;
-		}
-		if ( $pref === 'gd' && $gd->supports( $format ) ) {
-			return $gd;
-		}
-		if ( $imagick->supports( $format ) ) {
-			return $imagick;
-		}
-		if ( $gd->supports( $format ) ) {
-			return $gd;
-		}
-		return null;
 	}
 }

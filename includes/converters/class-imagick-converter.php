@@ -3,27 +3,27 @@ declare( strict_types=1 );
 
 defined( 'ABSPATH' ) || exit;
 
-final class Image_Optim_Imagick_Converter implements Image_Optim_Converter {
+final class Lighter_Images_Imagick_Converter implements Lighter_Images_Converter {
 
 	public function name(): string {
 		return 'imagick';
 	}
 
 	public function supports( string $format ): bool {
-		$caps = Image_Optim_Preflight::capabilities();
+		$caps = Lighter_Images_Preflight::capabilities();
 		if ( ! $caps['imagick'] ) {
 			return false;
 		}
 		return $format === 'webp' ? $caps['imagick_webp'] : ( $format === 'avif' ? $caps['imagick_avif'] : false );
 	}
 
-	public function convert( string $source_path, string $format, int $quality ): Image_Optim_Converter_Result {
+	public function convert( string $source_path, string $format, int $quality, string $profile = '' ): Lighter_Images_Converter_Result {
 		$output_path = $source_path . '.' . $format;
 
 		$image = null;
 		try {
-			$temp    = Image_Optim_Temp_File::create( dirname( $source_path ) );
-			$in_size = Image_Optim_Temp_File::bytes( $source_path );
+			$temp    = Lighter_Images_Temp_File::create( dirname( $source_path ) );
+			$in_size = Lighter_Images_Temp_File::bytes( $source_path );
 
 			$image = new \Imagick();
 			// readImage can stream from disk without loading the whole file into a PHP string first.
@@ -45,29 +45,38 @@ final class Image_Optim_Imagick_Converter implements Image_Optim_Converter {
 			self::make_upright( $image );
 			$image->stripImage();
 
+			// Attached as it is. profileImage() would open it and fail on a profile browsers do not mind.
+			if ( '' !== $profile ) {
+				$image->setImageProfile( 'icc', $profile );
+			}
+
 			// writeImage streams to disk — does not keep the full blob in a PHP string. The prefix names the format,
 			// because the temporary file has no extension to tell it by.
 			$wrote    = $image->writeImage( $format . ':' . $temp );
-			$out_size = Image_Optim_Temp_File::bytes( $temp );
+			$out_size = Lighter_Images_Temp_File::bytes( $temp );
 
 			// Defensive: treat zero-byte output or writeImage=false as failure.
 			if ( ! $wrote || $out_size === 0 ) {
-				return Image_Optim_Converter_Result::fail( 'Imagick: writeImage failed or produced zero bytes' );
+				return Lighter_Images_Converter_Result::fail( 'Imagick: writeImage failed or produced zero bytes' );
 			}
 
-			if ( ! Image_Optim_Temp_File::publish( $output_path ) ) {
-				return Image_Optim_Converter_Result::fail( 'Imagick: the finished file could not be moved into place' );
+			if ( '' !== $profile && ! Lighter_Images_Color_Profile::is_in( $temp, $profile ) ) {
+				return Lighter_Images_Converter_Result::refused( 'this ImageMagick cannot write the colour profile of this image, its colours would change' );
 			}
 
-			return Image_Optim_Converter_Result::ok(
+			if ( ! Lighter_Images_Temp_File::publish( $output_path ) ) {
+				return Lighter_Images_Converter_Result::fail( 'Imagick: the finished file could not be moved into place' );
+			}
+
+			return Lighter_Images_Converter_Result::ok(
 				$output_path,
 				$in_size,
 				$out_size
 			);
 		} catch ( \Throwable $e ) {
-			return Image_Optim_Converter_Result::fail( 'Imagick: ' . $e->getMessage() );
+			return Lighter_Images_Converter_Result::fail( 'Imagick: ' . $e->getMessage() );
 		} finally {
-			Image_Optim_Temp_File::discard();
+			Lighter_Images_Temp_File::discard();
 			if ( $image instanceof \Imagick ) {
 				try {
 					$image->clear();

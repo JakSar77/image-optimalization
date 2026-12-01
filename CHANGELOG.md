@@ -6,6 +6,66 @@ project adheres loosely to [Semantic Versioning](https://semver.org/spec/v2.0.0.
 
 The same changelog in WordPress.org readme format lives in `readme.txt`.
 
+## [2.0.0] — unreleased
+
+### Changed
+- **New name:** Image Optimalization is now Lighter Images, ready for the
+  WordPress.org plugin directory. The folder, the text domain, the WP-CLI command
+  (`wp lighter-images`), the database tables, the options and the hooks
+  (`lighter_images_*`) are renamed as well. Settings are not taken over from
+  Image Optimalization, the converted files are.
+- Animated GIF and PNG images are skipped instead of being turned into still
+  copies, and still copies made by older versions are removed when the image is
+  converted again.
+- With Imagick, copies keep the colour profile of their source, so photos in
+  Display P3 or Adobe RGB no longer come out paler. Images whose colours a copy
+  would change are skipped with the reason: CMYK JPEGs, profiles that WebP and
+  AVIF cannot hold, and any profile other than sRGB when GD does the work.
+- The browser, WP-Cron and WP-CLI convert with the same code, so the
+  `lighter_images_before_convert` and `lighter_images_after_convert` actions
+  fire for all of them.
+- Database queries, escaping and nonce checks follow the WordPress coding
+  standards; Plugin Check reports no errors and no warnings.
+- Lighter Images does nothing while Image Optimalization is still active, so
+  that the two cannot delete each other's converted files.
+
+### Added
+- Bulk conversion goes on in the background through WP-Cron when the tab is
+  closed, and a *Pause* button stops it.
+- Uploads and single images go ahead of a running bulk conversion, also while
+  it is paused.
+- The settings page warns when plain permalinks keep WordPress from writing the
+  rules to `.htaccess`.
+
+### Fixed
+- On sites west of UTC, images still being converted were handed to a second
+  worker, and on sites east of UTC stuck rows waited hours instead of ten
+  minutes. The queue keeps its times in UTC now.
+- An image that brings the server down three times fails with the reason
+  instead of being tried forever.
+- On servers that cannot write AVIF, every image left a failed AVIF row
+  behind. Only the formats the server can write are queued now.
+- The saved space failed with a database error once a converted file came out
+  larger than its original, with "Skip larger" turned off.
+- The Regenerate links in the Media Library were shown to editors and authors,
+  who were then turned away.
+- Bulk Convert retried forever once the page had expired. It stops now and asks
+  for a reload.
+- Pressing Start again right after stopping could run two conversions at a time.
+- Resetting the queue during a conversion could mark a new row as done, because
+  the numbering of the rows started again.
+- On MySQL before 5.7 and MariaDB before 10.2 the queue table was never
+  created, and the plugin silently converted nothing. Activation now also fails
+  with a message when the database does not create the table.
+- Images whose names differ only in upper and lower case or in accents, and
+  images in deep folders, were queued only once.
+- The Bulk Convert log showed skipped and failed images as OK. It shows them
+  as such now, with the reason.
+- The status column in the Media Library list had no styles.
+- The buttons of the Queue tab did nothing when their request failed.
+- Conversions that the server killed left a hidden temporary file next to the
+  image. Such files are removed about a day later.
+
 ## [1.3.3] — 2026-12-01
 
 ### Fixed

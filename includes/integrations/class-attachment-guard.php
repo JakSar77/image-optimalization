@@ -10,7 +10,7 @@ defined( 'ABSPATH' ) || exit;
  * next upload and would leave the converted files behind when the attachment is deleted. And somebody can upload an
  * image that is called like a converted file.
  */
-final class Image_Optim_Attachment_Guard {
+final class Lighter_Images_Attachment_Guard {
 
 	/** Names of images that are convertible or become a JPEG (HEIC). [Ii] because Turkish locales do not pair the two. */
 	private const IMAGE_NAME = '/^(.+)\.(jpe?g|png|g[Ii]f|he[Ii][cf]s?)$/iD';

@@ -10,7 +10,7 @@ defined( 'ABSPATH' ) || exit;
  * A variant may go only while its source is there to be converted again, a source only while a variant stays behind.
  * When WordPress itself deletes the source, that is the end of the image and its variants leave with it.
  */
-final class Image_Optim_Variants {
+final class Lighter_Images_Variants {
 
 	/** Formats the plugin generates; each one is also the suffix of its files. */
 	public const FORMATS = [ 'webp', 'avif' ];
@@ -47,7 +47,7 @@ final class Image_Optim_Variants {
 			foreach ( self::FORMATS as $format ) {
 				$variant = self::path( $file, $format );
 
-				if ( ! Image_Optim_Attachment_Guard::is_attachment( $variant ) ) {
+				if ( ! Lighter_Images_Attachment_Guard::is_attachment( $variant ) ) {
 					self::erase( $variant );
 				}
 			}
@@ -81,6 +81,24 @@ final class Image_Optim_Variants {
 	}
 
 	/**
+	 * Whether a file stands where a copy in one of the formats belongs without being a usable copy of the source:
+	 * older than the source, incomplete, or an image of its own. The rules would serve it all the same.
+	 *
+	 * @param string[] $formats
+	 */
+	public static function any_unusable( string $source, array $formats ): bool {
+		$usable = self::usable_formats( $source );
+
+		foreach ( array_intersect( self::FORMATS, $formats ) as $format ) {
+			if ( self::exists( self::path( $source, $format ) ) && ! in_array( $format, $usable, true ) ) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
 	 * Whether a file found on disk is a generated variant that another conversion would bring back.
 	 *
 	 * That excludes native uploads (no source in the name of photo.webp, or an attachment of its own that is called
@@ -93,7 +111,7 @@ final class Image_Optim_Variants {
 			&& 0 === strcasecmp( self::path( $source, $format ), $path )
 			&& self::is_convertible( $source )
 			&& ! is_dir( $path )
-			&& ! Image_Optim_Attachment_Guard::is_attachment( $path );
+			&& ! Lighter_Images_Attachment_Guard::is_attachment( $path );
 	}
 
 	/**
@@ -173,8 +191,8 @@ final class Image_Optim_Variants {
 
 	/** Neither the beginning of a file nor a different image that happens to have the name is a copy of the source. */
 	private static function is_usable( string $variant, string $format ): bool {
-		return Image_Optim_Variant_File::is_complete( $variant, $format )
-			&& ! Image_Optim_Attachment_Guard::is_attachment( $variant );
+		return Lighter_Images_Variant_File::is_complete( $variant, $format )
+			&& ! Lighter_Images_Attachment_Guard::is_attachment( $variant );
 	}
 
 	/** Only a source that can be converted again makes its variants expendable. */
@@ -216,7 +234,7 @@ final class Image_Optim_Variants {
 			wp_delete_file( $file );
 		} catch ( Throwable $problem ) {
 			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- it ends here, so leave a trace.
-			error_log( sprintf( 'Image_Optim_Variants could not delete %s: %s', $file, $problem->getMessage() ) );
+			error_log( sprintf( 'Lighter_Images_Variants could not delete %s: %s', $file, $problem->getMessage() ) );
 		} finally {
 			--self::$own_deletions;
 		}

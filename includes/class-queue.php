@@ -3,7 +3,9 @@ declare( strict_types=1 );
 
 defined( 'ABSPATH' ) || exit;
 
-final class Image_Optim_Queue {
+// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- The queue is a table of its own: core has no functions for it, and a cached row could already belong to another worker.
+
+final class Lighter_Images_Queue {
 
 	public const STATUS_PENDING    = 'pending';
 	public const STATUS_PROCESSING = 'processing';
@@ -14,9 +16,15 @@ final class Image_Optim_Queue {
 	public const MAX_ATTEMPTS      = 3;
 	public const PROCESSING_TIMEOUT = 600; // seconds — after this, a stuck "processing" row is reset to pending
 
+	/** Rows of a bulk run. Smaller numbers are more urgent: an upload or an image somebody asked for by hand. */
+	public const PRIORITY_BULK = 10;
+
+	/** Above every priority: the column is a TINYINT. */
+	private const PRIORITY_ANY = 128;
+
 	public static function table(): string {
 		global $wpdb;
-		return $wpdb->prefix . 'image_optim_queue';
+		return $wpdb->prefix . 'lighter_images_queue';
 	}
 
 	public static function create_table(): void {
@@ -25,9 +33,13 @@ final class Image_Optim_Queue {
 
 		$table   = self::table();
 		$charset = $wpdb->get_charset_collate();
+
+		// The key holds the SHA-1 of the path, not the path. Older MySQL and MariaDB allow 767 bytes per key, too
+		// little for a path in utf8mb4. And the collation would take Photo.jpg and photo.jpg for the same file.
 		$sql     = "CREATE TABLE {$table} (
 			id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-			source_path VARCHAR(512) NOT NULL,
+			source_path TEXT NOT NULL,
+			source_hash CHAR(40) NOT NULL,
 			target_format VARCHAR(8) NOT NULL,
 			attachment_id BIGINT UNSIGNED NULL,
 			status VARCHAR(16) NOT NULL DEFAULT 'pending',
@@ -41,35 +53,45 @@ final class Image_Optim_Queue {
 			PRIMARY KEY  (id),
 			KEY idx_status_priority (status, priority, id),
 			KEY idx_attachment (attachment_id),
-			UNIQUE KEY uniq_src_fmt (source_path(255), target_format)
+			UNIQUE KEY uniq_source (source_hash, target_format)
 		) {$charset};";
 
 		dbDelta( $sql );
 	}
 
 	/**
+	 * Whether the table is there: a database may refuse to create it.
+	 *
+	 * Any answer counts. MySQL on Windows and macOS stores table names in lower case, so wpABC_ comes back as wpabc_.
+	 */
+	public static function exists(): bool {
+		global $wpdb;
+
+		return null !== $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( self::table() ) ) );
+	}
+
+	/**
 	 * Enqueue a single (path, format) pair. Returns inserted id, or existing id if already present.
 	 *
 	 * When an existing row is found, re-queue behavior:
-	 *  - pending / processing  → leave alone (already queued or a worker owns it)
+	 *  - pending / processing  → leave alone (already queued or a worker owns it), but let a pending one move up
 	 *  - done / failed / skipped → reset to pending. A user-called enqueue means "run this" —
-	 *    this is what makes `wp image-optim enqueue_folder --only-missing` work after the user
+	 *    this is what makes `wp lighter-images enqueue_folder --only-missing` work after the user
 	 *    deletes broken siblings on disk (old status=done rows would otherwise stay done).
 	 *
 	 * @return int Inserted or existing row id; 0 if the insert failed.
 	 */
 	public static function enqueue( string $path, string $format, ?int $attachment_id = null, int $priority = 10 ): int {
 		global $wpdb;
-		$table = self::table();
 
 		$existing = (int) $wpdb->get_var( $wpdb->prepare(
-			"SELECT id FROM {$table} WHERE source_path = %s AND target_format = %s",
-			$path,
+			"SELECT id FROM {$wpdb->prefix}lighter_images_queue WHERE source_hash = %s AND target_format = %s",
+			sha1( $path ),
 			$format
 		) );
 		if ( $existing ) {
 			$wpdb->query( $wpdb->prepare(
-				"UPDATE {$table}
+				"UPDATE {$wpdb->prefix}lighter_images_queue
 				 SET status = %s, attempts = 0, last_error = NULL, priority = %d
 				 WHERE id = %d AND status IN (%s, %s, %s)",
 				self::STATUS_PENDING,
@@ -79,20 +101,28 @@ final class Image_Optim_Queue {
 				self::STATUS_FAILED,
 				self::STATUS_SKIPPED
 			) );
+			$wpdb->query( $wpdb->prepare(
+				"UPDATE {$wpdb->prefix}lighter_images_queue SET priority = %d WHERE id = %d AND status = %s AND priority > %d",
+				$priority,
+				$existing,
+				self::STATUS_PENDING,
+				$priority
+			) );
 			return $existing;
 		}
 
 		$wpdb->insert(
-			$table,
+			self::table(),
 			[
 				'source_path'   => $path,
+				'source_hash'   => sha1( $path ),
 				'target_format' => $format,
 				'attachment_id' => $attachment_id,
 				'status'        => self::STATUS_PENDING,
 				'priority'      => $priority,
 				'created_at'    => current_time( 'mysql' ),
 			],
-			[ '%s', '%s', '%d', '%s', '%d', '%s' ]
+			[ '%s', '%s', '%s', '%d', '%s', '%d', '%s' ]
 		);
 		return (int) $wpdb->insert_id;
 	}
@@ -107,11 +137,12 @@ final class Image_Optim_Queue {
 	 * scanning for another pending row until either one is claimed or the queue
 	 * is genuinely empty.
 	 *
+	 * @param bool $urgent_only Leave the rows of a bulk run alone.
 	 * @return array<string,mixed>|null
 	 */
-	public static function claim_next(): ?array {
+	public static function claim_next( bool $urgent_only = false ): ?array {
 		global $wpdb;
-		$table = self::table();
+		$below = $urgent_only ? self::PRIORITY_BULK : self::PRIORITY_ANY;
 
 		// First, reset any stuck processing rows (crashed workers).
 		self::reset_stuck();
@@ -119,7 +150,11 @@ final class Image_Optim_Queue {
 		$max_attempts = 50;
 		for ( $attempt = 0; $attempt < $max_attempts; $attempt++ ) {
 			$row = $wpdb->get_row(
-				"SELECT * FROM {$table} WHERE status = 'pending' ORDER BY priority ASC, id ASC LIMIT 1",
+				$wpdb->prepare(
+					"SELECT * FROM {$wpdb->prefix}lighter_images_queue WHERE status = %s AND priority < %d ORDER BY priority ASC, id ASC LIMIT 1",
+					self::STATUS_PENDING,
+					$below
+				),
 				ARRAY_A
 			);
 			if ( ! $row ) {
@@ -127,10 +162,10 @@ final class Image_Optim_Queue {
 			}
 
 			$updated = $wpdb->update(
-				$table,
+				self::table(),
 				[
 					'status'       => self::STATUS_PROCESSING,
-					'processed_at' => current_time( 'mysql' ),
+					'processed_at' => self::now(),
 					'attempts'     => (int) $row['attempts'] + 1,
 				],
 				[ 'id' => (int) $row['id'], 'status' => self::STATUS_PENDING ],
@@ -160,7 +195,7 @@ final class Image_Optim_Queue {
 				'size_before'  => $size_before,
 				'size_after'   => $size_after,
 				'last_error'   => null,
-				'processed_at' => current_time( 'mysql' ),
+				'processed_at' => self::now(),
 			],
 			[ 'id' => $id ],
 			[ '%s', '%d', '%d', '%s', '%s' ],
@@ -175,15 +210,27 @@ final class Image_Optim_Queue {
 	 */
 	public static function is_finished( string $path, array $formats ): bool {
 		global $wpdb;
-		$table = self::table();
-		$in    = implode( ', ', array_fill( 0, count( $formats ), '%s' ) );
-		$open  = $wpdb->get_var( $wpdb->prepare(
-			"SELECT COUNT(*) FROM {$table} WHERE source_path = %s AND status <> %s AND target_format IN ({$in})",
-			array_merge( [ $path, self::STATUS_DONE ], array_values( $formats ) )
-		) );
 
-		// null is an error: nobody knows then.
-		return null !== $open && 0 === (int) $open;
+		$rows = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT target_format, status FROM {$wpdb->prefix}lighter_images_queue WHERE source_hash = %s",
+				sha1( $path )
+			),
+			ARRAY_A
+		);
+
+		// An error: nobody knows then.
+		if ( ! is_array( $rows ) || '' !== $wpdb->last_error ) {
+			return false;
+		}
+
+		foreach ( $rows as $row ) {
+			if ( self::STATUS_DONE !== $row['status'] && in_array( $row['target_format'], $formats, true ) ) {
+				return false;
+			}
+		}
+
+		return true;
 	}
 
 	public static function mark_skipped( int $id, string $reason ): void {
@@ -193,7 +240,7 @@ final class Image_Optim_Queue {
 			[
 				'status'       => self::STATUS_SKIPPED,
 				'last_error'   => $reason,
-				'processed_at' => current_time( 'mysql' ),
+				'processed_at' => self::now(),
 			],
 			[ 'id' => $id ],
 			[ '%s', '%s', '%s' ],
@@ -210,7 +257,7 @@ final class Image_Optim_Queue {
 			[
 				'status'       => $status,
 				'last_error'   => $error,
-				'processed_at' => current_time( 'mysql' ),
+				'processed_at' => self::now(),
 			],
 			[ 'id' => $id ],
 			[ '%s', '%s', '%s' ],
@@ -218,14 +265,81 @@ final class Image_Optim_Queue {
 		);
 	}
 
+	/**
+	 * Frees the rows of workers that died. A row that has cost as many workers as it may have attempts is the reason
+	 * itself: it fails, because otherwise it would go on like that forever.
+	 */
 	private static function reset_stuck(): void {
 		global $wpdb;
-		$table    = self::table();
-		$threshold = gmdate( 'Y-m-d H:i:s', time() - self::PROCESSING_TIMEOUT - (int) ( get_option( 'gmt_offset', 0 ) * HOUR_IN_SECONDS ) );
-		$wpdb->query( $wpdb->prepare(
-			"UPDATE {$table} SET status = 'pending' WHERE status = 'processing' AND processed_at < %s",
-			$threshold
+		$expired = self::now( -self::PROCESSING_TIMEOUT );
+
+		// Their workers may have left a temporary file next to the image.
+		$paths = $wpdb->get_col( $wpdb->prepare(
+			"SELECT source_path FROM {$wpdb->prefix}lighter_images_queue WHERE status = 'processing' AND processed_at < %s",
+			$expired
 		) );
+
+		foreach ( array_unique( array_map( 'dirname', $paths ) ) as $directory ) {
+			Lighter_Images_Temp_File::sweep_later( $directory );
+		}
+
+		$wpdb->query( $wpdb->prepare(
+			"UPDATE {$wpdb->prefix}lighter_images_queue SET status = 'failed', last_error = %s WHERE status = 'processing' AND processed_at < %s AND attempts >= %d",
+			sprintf( 'the server broke off %d times while converting this image, probably for lack of memory or time', self::MAX_ATTEMPTS ),
+			$expired,
+			self::MAX_ATTEMPTS
+		) );
+		$wpdb->query( $wpdb->prepare(
+			"UPDATE {$wpdb->prefix}lighter_images_queue SET status = 'pending' WHERE status = 'processing' AND processed_at < %s",
+			$expired
+		) );
+	}
+
+	/**
+	 * In UTC: the local time of a site jumps with daylight saving and whenever somebody changes its time zone.
+	 */
+	private static function now( int $offset = 0 ): string {
+		return gmdate( 'Y-m-d H:i:s', time() + $offset );
+	}
+
+	/**
+	 * Why a row was skipped or failed, as stored with it.
+	 */
+	public static function last_error( int $id ): string {
+		global $wpdb;
+
+		return (string) $wpdb->get_var( $wpdb->prepare( "SELECT last_error FROM {$wpdb->prefix}lighter_images_queue WHERE id = %d", $id ) );
+	}
+
+	/**
+	 * Whether a worker is still converting the row. One that died lets go of it after the usual timeout.
+	 */
+	public static function is_in_work( int $id ): bool {
+		global $wpdb;
+
+		return 0 < (int) $wpdb->get_var(
+			$wpdb->prepare(
+				"SELECT COUNT(*) FROM {$wpdb->prefix}lighter_images_queue WHERE id = %d AND status = %s AND processed_at >= %s",
+				$id,
+				self::STATUS_PROCESSING,
+				self::now( -self::PROCESSING_TIMEOUT )
+			)
+		);
+	}
+
+	/**
+	 * Whether a row is waiting that is not part of a bulk run.
+	 */
+	public static function has_urgent(): bool {
+		global $wpdb;
+
+		return 0 < (int) $wpdb->get_var(
+			$wpdb->prepare(
+				"SELECT COUNT(*) FROM {$wpdb->prefix}lighter_images_queue WHERE status = %s AND priority < %d",
+				self::STATUS_PENDING,
+				self::PRIORITY_BULK
+			)
+		);
 	}
 
 	/**
@@ -233,9 +347,8 @@ final class Image_Optim_Queue {
 	 */
 	public static function stats(): array {
 		global $wpdb;
-		$table = self::table();
-		$rows  = $wpdb->get_results( "SELECT status, COUNT(*) AS cnt FROM {$table} GROUP BY status", ARRAY_A );
-		$out   = [
+		$rows = $wpdb->get_results( "SELECT status, COUNT(*) AS cnt FROM {$wpdb->prefix}lighter_images_queue GROUP BY status", ARRAY_A );
+		$out  = [
 			self::STATUS_PENDING    => 0,
 			self::STATUS_PROCESSING => 0,
 			self::STATUS_DONE       => 0,
@@ -253,36 +366,39 @@ final class Image_Optim_Queue {
 	 */
 	public static function recent( string $status = '', int $limit = 100 ): array {
 		global $wpdb;
-		$table = self::table();
 		if ( $status ) {
-			$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$table} WHERE status = %s ORDER BY id DESC LIMIT %d", $status, $limit ), ARRAY_A );
+			$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$wpdb->prefix}lighter_images_queue WHERE status = %s ORDER BY id DESC LIMIT %d", $status, $limit ), ARRAY_A );
 		} else {
-			$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$table} ORDER BY id DESC LIMIT %d", $limit ), ARRAY_A );
+			$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$wpdb->prefix}lighter_images_queue ORDER BY id DESC LIMIT %d", $limit ), ARRAY_A );
 		}
 		return is_array( $rows ) ? $rows : [];
 	}
 
 	public static function total_savings(): int {
 		global $wpdb;
-		$table = self::table();
-		$val   = (int) $wpdb->get_var( "SELECT COALESCE(SUM(GREATEST(size_before - size_after, 0)), 0) FROM {$table} WHERE status = 'done'" );
-		return $val;
+
+		// The sizes are unsigned. Below zero, their difference is an error in MySQL, not a negative number.
+		return (int) $wpdb->get_var( "SELECT COALESCE(SUM(CASE WHEN size_after < size_before THEN size_before - size_after ELSE 0 END), 0) FROM {$wpdb->prefix}lighter_images_queue WHERE status = 'done'" );
 	}
 
 	public static function clear_done(): int {
 		global $wpdb;
-		return (int) $wpdb->query( "DELETE FROM " . self::table() . " WHERE status IN ('done','skipped')" );
+		return (int) $wpdb->query( "DELETE FROM {$wpdb->prefix}lighter_images_queue WHERE status IN ('done','skipped')" );
 	}
 
 	public static function retry_failed(): int {
 		global $wpdb;
 		return (int) $wpdb->query(
-			"UPDATE " . self::table() . " SET status = 'pending', attempts = 0, last_error = NULL WHERE status = 'failed'"
+			"UPDATE {$wpdb->prefix}lighter_images_queue SET status = 'pending', attempts = 0, last_error = NULL WHERE status = 'failed'"
 		);
 	}
 
+	/**
+	 * Empties the queue. Not with TRUNCATE: it would start the ids again at 1, and a worker that is still converting a
+	 * row of the old queue would then mark a new row with the same id as done.
+	 */
 	public static function reset_all(): int {
 		global $wpdb;
-		return (int) $wpdb->query( "TRUNCATE TABLE " . self::table() );
+		return (int) $wpdb->query( "DELETE FROM {$wpdb->prefix}lighter_images_queue" );
 	}
 }

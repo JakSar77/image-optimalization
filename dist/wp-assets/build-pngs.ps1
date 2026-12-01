@@ -70,7 +70,7 @@ foreach ($t in $targets) {
         # then screenshot that page. --window-size + --force-device-scale-factor keeps the output lossless.
         # Force the HTML/body box to exactly match the target, so the SVG has a
         # concrete parent height and the screenshot viewport doesn't collapse.
-        $svgBody = Get-Content $src -Raw
+        $svgBody = Get-Content $src -Raw -Encoding UTF8
         $html = @"
 <!DOCTYPE html>
 <html style="width:$($t.W)px;height:$($t.H)px;margin:0;padding:0;background:transparent;">
@@ -96,6 +96,7 @@ $svgBody
 <!DOCTYPE html>
 <html style="margin:0;padding:0;background:transparent;">
 <body style="margin:0;padding:0;background:transparent;overflow:hidden;">
+<style>svg{display:block;width:100%;height:100%}</style>
 <div style="position:absolute;top:0;left:0;width:$($t.W)px;height:$($t.H)px;">
 $svgBody
 </div>

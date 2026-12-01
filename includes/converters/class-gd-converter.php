@@ -2,14 +2,14 @@
 /**
  * GD converter: writes a WebP or AVIF copy next to a JPEG, PNG or GIF file.
  *
- * @package Image_Optim
+ * @package Lighter_Images
  */
 
 declare( strict_types=1 );
 
 defined( 'ABSPATH' ) || exit;
 
-final class Image_Optim_GD_Converter implements Image_Optim_Converter {
+final class Lighter_Images_GD_Converter implements Lighter_Images_Converter {
 
 	/** Keyed by detected content, because file extensions lie. */
 	private const DECODERS = [
@@ -35,16 +35,22 @@ final class Image_Optim_GD_Converter implements Image_Optim_Converter {
 			return false;
 		}
 
-		$caps = Image_Optim_Preflight::capabilities();
+		$caps = Lighter_Images_Preflight::capabilities();
 
 		return true === ( $caps['gd'] ?? false ) && true === ( $caps[ 'gd_' . $format ] ?? false );
 	}
 
-	public function convert( string $source_path, string $format, int $quality ): Image_Optim_Converter_Result {
+	public function convert( string $source_path, string $format, int $quality, string $profile = '' ): Lighter_Images_Converter_Result {
+		// GD knows pixels and nothing else.
+		if ( '' !== $profile ) {
+			return Lighter_Images_Converter_Result::refused( 'GD cannot keep the colour profile of this image, its colours would change' );
+		}
+
 		$image          = null;
 		$this->warnings = [];
 
 		// GD reports problems as warnings: collect them for the message instead of printing them.
+		// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_set_error_handler
 		set_error_handler(
 			function ( int $code, string $message ): bool {
 				// A deprecation says nothing about the image.
@@ -63,29 +69,29 @@ final class Image_Optim_GD_Converter implements Image_Optim_Converter {
 				throw new RuntimeException( sprintf( 'this PHP cannot write the format "%s".', $format ) );
 			}
 
-			$bytes_before = Image_Optim_Temp_File::bytes( $source_path );
+			$bytes_before = Lighter_Images_Temp_File::bytes( $source_path );
 
 			if ( $bytes_before < 1 || ! is_readable( $source_path ) ) {
 				throw new RuntimeException( 'the source file is missing, empty or not readable.' );
 			}
 
 			$target = $source_path . '.' . $format;
-			$temp   = Image_Optim_Temp_File::create( dirname( $source_path ) );
+			$temp   = Lighter_Images_Temp_File::create( dirname( $source_path ) );
 
 			$this->decode( $image, $source_path );
 			$this->prepare_alpha( $image );
 
 			$bytes_after = $this->encode( $image, $encoder, $temp, $quality );
 
-			if ( ! Image_Optim_Temp_File::publish( $target ) ) {
+			if ( ! Lighter_Images_Temp_File::publish( $target ) ) {
 				throw new RuntimeException( 'the finished file could not be moved into place' . $this->detail() );
 			}
 
-			return Image_Optim_Converter_Result::ok( $target, $bytes_before, $bytes_after );
+			return Lighter_Images_Converter_Result::ok( $target, $bytes_before, $bytes_after );
 		} catch ( Throwable $error ) {
-			return Image_Optim_Converter_Result::fail( 'GD: ' . $error->getMessage() );
+			return Lighter_Images_Converter_Result::fail( 'GD: ' . $error->getMessage() );
 		} finally {
-			Image_Optim_Temp_File::discard();
+			Lighter_Images_Temp_File::discard();
 			self::release( $image );
 			restore_error_handler();
 		}
@@ -106,19 +112,19 @@ final class Image_Optim_GD_Converter implements Image_Optim_Converter {
 		}
 
 		if ( ! function_exists( $decoder ) ) {
-			throw new RuntimeException( sprintf( 'this PHP cannot read the source, %s() is missing.', $decoder ) );
+			throw new RuntimeException( esc_html( sprintf( 'this PHP cannot read the source, %s() is missing.', $decoder ) ) );
 		}
 
 		$this->warnings = [];
 		$image          = $decoder( $path );
 
 		if ( ! $image ) {
-			throw new RuntimeException( 'the source image could not be decoded' . $this->detail() );
+			throw new RuntimeException( esc_html( 'the source image could not be decoded' . $this->detail() ) );
 		}
 
 		// GD fills the missing part of a truncated JPEG with grey and still returns an image.
 		if ( preg_grep( '/premature end/i', $this->warnings ) ) {
-			throw new RuntimeException( 'the source image is truncated' . $this->detail() );
+			throw new RuntimeException( esc_html( 'the source image is truncated' . $this->detail() ) );
 		}
 
 		// GD loads only the area of the first frame, browsers show it inside the whole canvas.
@@ -206,11 +212,11 @@ final class Image_Optim_GD_Converter implements Image_Optim_Converter {
 
 		// Above 100 imagewebp() switches to lossless, below 0 to its default.
 		$done  = $encoder( $image, $temp, max( 1, min( 100, $quality ) ) );
-		$bytes = Image_Optim_Temp_File::bytes( $temp );
+		$bytes = Lighter_Images_Temp_File::bytes( $temp );
 
 		// Some builds return true after a failed or incomplete write, so a warning or no data counts as failure too.
 		if ( true !== $done || $bytes < 1 || $this->warnings ) {
-			throw new RuntimeException( sprintf( '%s() did not produce a usable file', $encoder ) . $this->detail() );
+			throw new RuntimeException( esc_html( sprintf( '%s() did not produce a usable file', $encoder ) . $this->detail() ) );
 		}
 
 		return $bytes;

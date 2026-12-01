@@ -1,11 +1,11 @@
-=== Image Optimalization ===
-Contributors: jakubsarm
+=== Lighter Images ===
+Contributors: jaksar77
 Donate link: https://jakubsarm.eu/
 Tags: webp, avif, images, optimize, convert
 Requires at least: 5.5
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.3.3
+Stable tag: 2.0.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -13,7 +13,7 @@ Convert JPG, PNG and GIF to WebP and AVIF. Image-per-request queue, stable on la
 
 == Description ==
 
-**Image Optimalization** converts your WordPress images to **WebP** and **AVIF** and serves the best variant each visitor's browser supports — without ever changing your image URLs.
+**Lighter Images** converts your WordPress images to **WebP** and **AVIF** and serves the best variant each visitor's browser supports — without ever changing your image URLs.
 
 Everything runs on your server. No cloud processing, no API keys, no monthly fee, no "pro" tier.
 
@@ -26,14 +26,17 @@ Free image conversion plugins have a reputation for crashing on big images and l
 * **Imagick streams to disk.** Uses `writeImage()` instead of `getImageBlob() + file_put_contents()`. No full in-memory copy of the output.
 * **Memory cleanup everywhere.** GD and Imagick images are released inside `finally` blocks, even when exceptions fire.
 * **No half-written files.** Every output is written to a temporary file and renamed only when it is complete.
+* **The colours stay the same.** With Imagick a copy keeps the colour profile of its source (Display P3, Adobe RGB). An image whose colours a copy would change is skipped with the reason.
+* **Animations keep moving.** Animated GIF and PNG images are left as they are, because a copy would stand still.
 * **Your images are safe.** The plugin never deletes the last usable copy of an image.
-* **Persistent database-backed queue** with explicit states (pending / processing / done / skipped / failed), automatic retry, and stuck-row recovery (zombie workers older than 10 minutes are reset to pending on the next claim).
+* **Persistent database-backed queue** with explicit states (pending / processing / done / skipped / failed), automatic retry, and recovery of the rows of workers that died. An image that brings the server down three times fails with the reason instead of being tried forever.
 
 = Features =
 
-* Convert JPG, JPEG, PNG (with transparency) and GIF (first frame) to WebP and/or AVIF
+* Convert JPG, JPEG, PNG (with transparency) and still GIF images to WebP and/or AVIF
 * On-upload conversion (enqueued, processed in background — does not slow the upload)
-* Bulk convert Media Library with live progress
+* Bulk convert the Media Library with live progress. Close the tab and WP-Cron carries on in the background; *Pause* stops it
+* Uploads and single images go ahead of a running bulk conversion
 * Folder picker — convert any folder under the WordPress root, not only `/uploads/`
 * Per-image preflight with configurable max source size (default 20 MB)
 * Automatic Apache `.htaccess` rules; Nginx snippet provided for manual install
@@ -43,7 +46,7 @@ Free image conversion plugins have a reputation for crashing on big images and l
 * Tools tab to delete the generated `.webp` / `.avif` files at once (uploaded WebP/AVIF images are kept)
 * Media Library row action "Regenerate WebP/AVIF" per attachment
 * Attachment edit screen shows a status table for every image size
-* WP-CLI: `wp image-optim stats|queue|enqueue_media|enqueue_folder|run|convert|retry_failed|clear_done|reset`
+* WP-CLI: `wp lighter-images stats|queue|enqueue_media|enqueue_folder|run|convert|retry_failed|clear_done|reset`
 * Parallel-worker-safe queue (atomic claim with retry on race loss)
 * Real capability probe (1×1 encode test) — correctly disables AVIF on servers that claim support but lack a runtime AV1 codec
 * GPLv2, no tracking, no telemetry, no API keys
@@ -56,11 +59,11 @@ Deactivating the plugin removes the rewrite rules, so visitors fall back to the 
 
 = For developers =
 
-Filters: `image_optim_abspath`, `image_optim_htaccess`, `image_optim_quality`.
+Filters: `lighter_images_abspath`, `lighter_images_htaccess`, `lighter_images_quality`.
 
-Actions: `image_optim_before_convert`, `image_optim_after_convert`.
+Actions: `lighter_images_before_convert`, `lighter_images_after_convert`.
 
-Source: https://github.com/JakSar77/image-optimalization
+Source code and documentation: https://github.com/JakSar77/image-optimalization
 
 = Credits =
 
@@ -71,18 +74,18 @@ This plugin was inspired by four other plugins:
 * [Image Converter for WebP](https://wordpress.org/plugins/image-converter-webp/) by badasswp
 * [Imagify](https://wordpress.org/plugins/imagify/) by WP Media
 
-Image Optimalization is an independent project by Jakub Šarm. It is not affiliated with or endorsed by the authors of these plugins.
+Lighter Images is an independent project by Jakub Šarm. It is not affiliated with or endorsed by the authors of these plugins.
 
-Bundled library: [jsTree](https://www.jstree.com/) 3.3.17, Copyright (c) 2014 Ivan Bozhanov, MIT License.
+Bundled library: [jsTree](https://www.jstree.com/) 3.3.17, Copyright (c) 2014 Ivan Bozhanov, MIT License. The files in `assets/jstree/` are the unmodified minified release; its source code is at https://github.com/vakata/jstree/tree/3.3.17.
 
 == Installation ==
 
-1. Go to **Plugins → Add New** in WordPress admin.
-2. Either search for *Image Optimalization* and click *Install Now*, or click *Upload Plugin* and upload the `image-optimalization.zip` file.
+1. Go to **Plugins → Add Plugin** in WordPress admin.
+2. Either search for *Lighter Images* and click *Install Now*, or click *Upload Plugin* and upload the `lighter-images.zip` file.
 3. Click *Activate*.
-4. Navigate to **Media → Image Optimalization**.
+4. Navigate to **Media → Lighter Images**.
 5. In **Settings** verify that WebP (and optionally AVIF) show up as supported in the *Server capabilities* card.
-6. Open the **Bulk Convert** tab, click *Scan Media Library*, then *Start converting*.
+6. Open the **Bulk Convert** tab, click *Scan Media Library*, then *Start converting*. You can close the tab: WP-Cron carries on in the background, only more slowly.
 
 For large libraries (thousands of images) using WP-CLI is dramatically faster — see the FAQ.
 
@@ -92,9 +95,19 @@ For large libraries (thousands of images) using WP-CLI is dramatically faster �
 
 PHP 7.4 or higher, and either GD (compiled with WebP and/or AVIF support) or Imagick (with WebP/AVIF delegates). AVIF in GD requires PHP 8.1+ **and** a working AV1 encoder backend such as aom, rav1e or svt-av1 installed on the system. On activation the plugin does a real 1×1 encode test and disables formats that actually don't work, no matter what `gd_info()` claims. Activate it again after changing the PHP extensions.
 
+On Apache the site needs pretty permalinks, because with plain ones WordPress writes no rules to `.htaccess`. The settings page warns about it.
+
 = Will the plugin change my image URLs? =
 
 No. `foo.jpg` stays `foo.jpg`. Converted files are stored as `foo.jpg.webp` and `foo.jpg.avif` alongside the original. The server's rewrite rules transparently serve the right variant based on the visitor's `Accept` header.
+
+= Why was an image skipped? =
+
+The Queue tab says why. The usual reasons: the image is animated, so a copy would stand still; a copy would change its colours (a CMYK JPEG, a colour profile that WebP and AVIF cannot hold, or any colour profile other than sRGB when GD does the work, because GD cannot keep one); it is larger than the *Max source size* or would not fit into the memory of PHP; or the copy was not smaller than the original. Visitors get the original of a skipped image.
+
+= Do I have to keep the Bulk Convert tab open? =
+
+No. A minute after you close it, WP-Cron takes over and converts in the background, only more slowly. WP-Cron runs when the site has visitors, so on a quiet site use a real cron job or WP-CLI. *Pause* stops a bulk conversion; new uploads are still converted.
 
 = How do I get the original image for debugging? =
 
@@ -110,7 +123,7 @@ Not with the default settings: the originals are still in place and are simply s
 
 = Does it work with Cloudflare? =
 
-Yes, but Cloudflare's free plan doesn't vary the cache by `Accept` header out of the box. Either (1) add a Cloudflare *Cache Rule* that includes `Accept` in the cache key for paths matching `\.(jpe?g|png|gif)$`, or (2) bypass cache entirely for those paths. Otherwise Cloudflare will cache whichever variant the first visitor requested and serve it to everyone.
+Yes, but Cloudflare ignores the `Accept` header by default and would give everybody the variant the first visitor got. Create a Cache Rule for the paths of your images (`jpg`, `jpeg`, `png`, `gif`) and either use its *Vary* setting to vary by `Accept` for `image/avif` and `image/webp`, or bypass the cache for them. Both work on the free plan. Purge the cache afterwards.
 
 = Can I convert images outside the Media Library? =
 
@@ -126,10 +139,14 @@ Browser-based: ~1–2 images/second (single serial worker), limited by your PHP 
 
 With WP-CLI and parallel workers:
 
-    nohup bash -c 'seq 6 | xargs -P 6 -I{} wp image-optim run' > /tmp/image-optim.log 2>&1 &
+    nohup bash -c 'seq 6 | xargs -P 6 -I{} wp lighter-images run' > /tmp/lighter-images.log 2>&1 &
     disown
 
 You can scale up to about one worker per CPU core. The queue's atomic `claim_next()` with race-retry ensures N parallel workers never claim the same row.
+
+= I used Image Optimalization from GitHub. How do I switch? =
+
+Lighter Images is the same plugin under a new name. Deactivate Image Optimalization, then install and activate Lighter Images, and delete Image Optimalization afterwards. As long as both are active, Lighter Images does nothing, because the two together could delete converted images. The converted files stay and are used again, the settings are not taken over. Run Bulk Convert once with *Only images without an existing .webp/.avif sibling* unticked, so that the copies of animated images and of images with a colour profile are redone.
 
 = Is there an uninstall cleanup? =
 
@@ -149,6 +166,31 @@ No. There is zero telemetry, no external API calls, no "ping the author" code. G
 5. Attachment edit screen — per-size conversion status and savings
 
 == Changelog ==
+
+= 2.0.0 =
+* New name: Image Optimalization is now Lighter Images, ready for the WordPress.org plugin directory. The folder, the text domain, the WP-CLI command (`wp lighter-images`), the database tables, the options and the hooks (`lighter_images_*`) are renamed as well. See the FAQ for switching over.
+* Animated GIF and PNG images are no longer turned into still copies. They are skipped with the reason, and still copies made by older versions are removed when the image is converted again.
+* With Imagick, copies keep the colour profile of their source, so photos in Display P3 or Adobe RGB no longer come out paler. Images whose colours a copy would change are skipped with the reason: CMYK JPEGs, profiles that WebP and AVIF cannot hold, and any profile other than sRGB when GD does the work.
+* Bulk conversion goes on in the background through WP-Cron when you close the tab. A new *Pause* button stops it.
+* Uploads and single images go ahead of a running bulk conversion, also while it is paused.
+* An image that brings the server down three times fails with the reason instead of being tried forever.
+* Fix: on sites west of UTC, images still being converted were handed to a second worker, and on sites east of UTC stuck rows waited hours longer than ten minutes. The queue keeps its times in UTC now.
+* The browser, WP-Cron and WP-CLI convert with the same code, so the `lighter_images_before_convert` and `lighter_images_after_convert` actions fire for all of them.
+* Database queries, escaping and nonce checks follow the WordPress coding standards.
+* Lighter Images does nothing while Image Optimalization is still active, so that the two cannot delete each other's converted files.
+* The settings page warns when plain permalinks keep WordPress from writing the rules to `.htaccess`.
+* Fix: on servers that cannot write AVIF, every image left a failed AVIF row behind. Only the formats the server can write are queued now.
+* Fix: the saved space failed with a database error once a converted file came out larger than its original, with "Skip larger" turned off.
+* Fix: the Regenerate links in the Media Library were shown to editors and authors, who were then turned away.
+* Fix: Bulk Convert retried forever once the page had expired. It stops now and asks for a reload.
+* Fix: pressing Start again right after stopping could run two conversions at a time.
+* Fix: resetting the queue during a conversion could mark a new row as done.
+* Fix: on MySQL before 5.7 and MariaDB before 10.2 the queue table was never created, and the plugin silently converted nothing. Activation now also fails with a message when the database does not create the table.
+* Fix: images whose names differ only in upper and lower case or in accents, and images in deep folders, were queued only once.
+* Fix: the Bulk Convert log showed skipped and failed images as OK. It shows them as such now, with the reason.
+* Fix: the status column in the Media Library list had no styles.
+* Fix: the buttons of the Queue tab did nothing when their request failed.
+* Fix: conversions that the server killed left a hidden temporary file next to the image. Such files are removed about a day later.
 
 = 1.3.3 =
 * Fix (data loss): with "Delete originals" turned on, the converted files were deleted together with the original and nothing was left of the image.
@@ -197,7 +239,7 @@ No. There is zero telemetry, no external API calls, no "ping the author" code. G
 * Fix: race condition in Queue::claim_next() caused parallel workers to exit early (interpreting a lost race as "queue empty"), collapsing real parallelism to ~1 worker. Now retries on race loss.
 
 = 1.2.0 =
-* WP-CLI commands: `wp image-optim stats|queue|enqueue_media|enqueue_folder|run|convert|retry_failed|reset|clear_done`.
+* WP-CLI commands: `wp image-optim stats|queue|enqueue_media|enqueue_folder|run|convert|retry_failed|reset|clear_done` (now `wp lighter-images`).
 * Media Library row action "Regenerate WebP/AVIF".
 * Attachment edit screen: status table showing which sizes have siblings and how much each saved.
 * Tools: copy-to-clipboard for the Nginx snippet.
@@ -211,6 +253,9 @@ No. There is zero telemetry, no external API calls, no "ping the author" code. G
 * Initial release.
 
 == Upgrade Notice ==
+
+= 2.0.0 =
+New name and the first release in the WordPress.org directory. Animated images stay animated, colour profiles are kept with Imagick, and bulk conversion goes on after you close the tab. Coming from Image Optimalization? See the FAQ.
 
 = 1.3.3 =
 Fixes several ways in which images could be lost and makes conversion with Imagick work. Please update, and do not use "Delete originals" with an older version. If you use the Nginx snippet, copy it again from the Tools tab.

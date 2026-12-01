@@ -2,222 +2,274 @@
 # This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Image Optimalization 1.3.3\n"
-"Report-Msgid-Bugs-To: https://jakubsarm.eu/\n"
+"Project-Id-Version: Lighter Images 2.0.0\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/lighter-images\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-01T16:03:57+00:00\n"
+"POT-Creation-Date: 2026-12-01T21:40:30+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
-"X-Domain: image-optimalization\n"
+"X-Domain: lighter-images\n"
 
 #. Plugin Name of the plugin
-#: image-optimalization.php
+#: lighter-images.php
 #: includes/admin/class-admin.php:21
 #: includes/admin/class-admin.php:22
-#: includes/admin/class-admin.php:152
-#: includes/integrations/class-media-library.php:215
-msgid "Image Optimalization"
+#: includes/admin/class-admin.php:198
+#: includes/integrations/class-media-library.php:220
+msgid "Lighter Images"
 msgstr ""
 
 #. Plugin URI of the plugin
-#. Author URI of the plugin
-#: image-optimalization.php
-msgid "https://jakubsarm.eu/"
+#: lighter-images.php
+msgid "https://github.com/JakSar77/image-optimalization"
 msgstr ""
 
 #. Description of the plugin
-#: image-optimalization.php
+#: lighter-images.php
 msgid "Convert JPG, PNG and GIF images to WebP and AVIF. Image-per-request queue, stable on large files, no cloud, no API keys."
 msgstr ""
 
 #. Author of the plugin
-#: image-optimalization.php
+#: lighter-images.php
 msgid "Jakub Šarm"
 msgstr ""
 
+#. Author URI of the plugin
+#: lighter-images.php
+msgid "https://jakubsarm.eu/"
+msgstr ""
+
 #: includes/admin/class-admin.php:34
-#: includes/admin/class-admin.php:234
+#: includes/admin/class-admin.php:283
 msgid "Settings"
 msgstr ""
 
-#: includes/admin/class-admin.php:73
+#: includes/admin/class-admin.php:79
 msgid "Starting…"
 msgstr ""
 
-#: includes/admin/class-admin.php:74
+#: includes/admin/class-admin.php:80
 msgid "Queue is empty. Done."
 msgstr ""
 
-#: includes/admin/class-admin.php:75
+#: includes/admin/class-admin.php:81
 msgid "Working…"
 msgstr ""
 
-#: includes/admin/class-admin.php:76
+#: includes/admin/class-admin.php:82
+#: includes/admin/class-tab-bulk.php:15
+msgid "Working in the background…"
+msgstr ""
+
+#: includes/admin/class-admin.php:83
+msgid "Stopping…"
+msgstr ""
+
+#: includes/admin/class-admin.php:84
 msgid "Stopped."
 msgstr ""
 
-#: includes/admin/class-admin.php:77
+#: includes/admin/class-admin.php:85
+msgid "This page has expired. Please reload it."
+msgstr ""
+
+#: includes/admin/class-admin.php:86
+msgid "unknown error"
+msgstr ""
+
+#: includes/admin/class-admin.php:87
+msgid "— done —"
+msgstr ""
+
+#: includes/admin/class-admin.php:90
+#: includes/admin/class-tab-tools.php:87
+msgid "Info"
+msgstr ""
+
+#: includes/admin/class-admin.php:91
+msgid "OK"
+msgstr ""
+
+#: includes/admin/class-admin.php:92
+#: includes/admin/class-admin.php:266
+#: includes/admin/class-tab-queue.php:24
+msgid "Skipped"
+msgstr ""
+
+#: includes/admin/class-admin.php:93
+#: includes/admin/class-admin.php:273
+#: includes/admin/class-tab-queue.php:25
+msgid "Failed"
+msgstr ""
+
+#: includes/admin/class-admin.php:95
 msgid "Error: "
 msgstr ""
 
-#: includes/admin/class-admin.php:78
+#: includes/admin/class-admin.php:96
 msgid "This will empty the queue. Continue?"
 msgstr ""
 
-#: includes/admin/class-admin.php:79
+#: includes/admin/class-admin.php:97
 msgid "Pick at least one folder in the tree."
 msgstr ""
 
-#: includes/admin/class-admin.php:80
+#: includes/admin/class-admin.php:98
 msgid "Scanning folders…"
 msgstr ""
 
-#: includes/admin/class-admin.php:81
+#. translators: 1: number of files looked at, 2: number of images added to the queue
+#: includes/admin/class-admin.php:100
 #, php-format
 msgid "Scanned %1$d files, enqueued %2$d images."
 msgstr ""
 
-#: includes/admin/class-admin.php:82
+#. translators: %d: number of images added to the queue
+#: includes/admin/class-admin.php:102
 #, php-format
 msgid "Enqueued %d items."
 msgstr ""
 
-#: includes/admin/class-admin.php:83
+#: includes/admin/class-admin.php:103
 msgid "Nothing new to enqueue."
 msgstr ""
 
-#: includes/admin/class-admin.php:84
+#. translators: %s: time that is left, for example "3 min"
+#: includes/admin/class-admin.php:105
 #, php-format
 msgid "%s left"
 msgstr ""
 
-#: includes/admin/class-admin.php:85
+#: includes/admin/class-admin.php:106
 msgid "Queue ready — press \"Start converting\"."
 msgstr ""
 
-#: includes/admin/class-admin.php:86
+#: includes/admin/class-admin.php:107
 msgid "All caught up. No pending items."
 msgstr ""
 
-#: includes/admin/class-admin.php:87
+#: includes/admin/class-admin.php:108
 msgid "✓ Copied"
 msgstr ""
 
-#: includes/admin/class-admin.php:88
+#: includes/admin/class-admin.php:109
 msgid "Press Ctrl+C"
 msgstr ""
 
-#: includes/admin/class-admin.php:107
+#: includes/admin/class-admin.php:124
+msgid "Visitors still get the original images: with plain permalinks, WordPress writes no rules to .htaccess."
+msgstr ""
+
+#: includes/admin/class-admin.php:126
+msgid "Choose another permalink structure"
+msgstr ""
+
+#: includes/admin/class-admin.php:152
 msgid "Settings saved."
 msgstr ""
 
-#: includes/admin/class-admin.php:156
+#: includes/admin/class-admin.php:202
 msgid "Convert JPG / PNG / GIF to WebP and AVIF. Stable on large files, no cloud, no API keys."
 msgstr ""
 
-#: includes/admin/class-admin.php:164
+#. translators: %s: number of images waiting in the queue
+#: includes/admin/class-admin.php:212
 #, php-format
 msgid "Convert %s pending"
 msgstr ""
 
-#: includes/admin/class-admin.php:166
-#: includes/admin/class-admin.php:235
+#: includes/admin/class-admin.php:215
+#: includes/admin/class-admin.php:284
 msgid "Bulk Convert"
 msgstr ""
 
-#: includes/admin/class-admin.php:187
+#: includes/admin/class-admin.php:236
 msgid "Saved"
 msgstr ""
 
-#: includes/admin/class-admin.php:194
-#: includes/admin/class-tab-queue.php:22
+#: includes/admin/class-admin.php:243
+#: includes/admin/class-tab-queue.php:23
 msgid "Done"
 msgstr ""
 
-#: includes/admin/class-admin.php:201
-#: includes/admin/class-tab-queue.php:20
+#: includes/admin/class-admin.php:250
+#: includes/admin/class-tab-queue.php:21
 msgid "Pending"
 msgstr ""
 
-#: includes/admin/class-admin.php:208
+#: includes/admin/class-admin.php:257
 #: includes/admin/class-tab-general.php:102
-#: includes/admin/class-tab-queue.php:21
+#: includes/admin/class-tab-queue.php:22
 msgid "Processing"
 msgstr ""
 
-#: includes/admin/class-admin.php:217
-#: includes/admin/class-tab-queue.php:23
-msgid "Skipped"
-msgstr ""
-
-#: includes/admin/class-admin.php:224
-#: includes/admin/class-tab-queue.php:24
-msgid "Failed"
-msgstr ""
-
-#: includes/admin/class-admin.php:236
+#: includes/admin/class-admin.php:285
 msgid "Queue"
 msgstr ""
 
-#: includes/admin/class-admin.php:237
+#: includes/admin/class-admin.php:286
 msgid "Tools"
 msgstr ""
 
-#: includes/admin/class-tab-bulk.php:17
-#: includes/admin/class-tab-bulk.php:24
-msgid "Scan Media Library"
-msgstr ""
-
-#: includes/admin/class-tab-bulk.php:18
-msgid "Enqueues every image attachment and all its generated sizes."
-msgstr ""
-
-#: includes/admin/class-tab-bulk.php:21
-msgid "Only images without an existing .webp/.avif sibling"
-msgstr ""
-
-#: includes/admin/class-tab-bulk.php:30
-msgid "Or pick custom folders"
-msgstr ""
-
-#: includes/admin/class-tab-bulk.php:31
-msgid "Scans any folder under the WordPress root (subfolders included). Use this for images outside the Media Library."
-msgstr ""
-
-#: includes/admin/class-tab-bulk.php:34
-msgid "Scan selected folders"
-msgstr ""
-
-#: includes/admin/class-tab-bulk.php:40
-msgid "Run the queue"
-msgstr ""
-
-#: includes/admin/class-tab-bulk.php:42
-msgid "Processed one image per HTTP request. You can close this tab — background WP-Cron keeps going. For fastest bulk use WP-CLI:"
-msgstr ""
-
-#: includes/admin/class-tab-bulk.php:47
-msgid "Start converting"
-msgstr ""
-
-#: includes/admin/class-tab-bulk.php:50
-msgid "Pause"
-msgstr ""
-
-#: includes/admin/class-tab-bulk.php:58
-msgid "Queue has pending items. Press \"Start converting\"."
-msgstr ""
-
-#: includes/admin/class-tab-bulk.php:59
+#: includes/admin/class-tab-bulk.php:12
 msgid "Idle."
 msgstr ""
 
-#: includes/admin/class-tab-bulk.php:65
+#: includes/admin/class-tab-bulk.php:17
+msgid "Queue has pending items. Press \"Start converting\"."
+msgstr ""
+
+#: includes/admin/class-tab-bulk.php:25
+#: includes/admin/class-tab-bulk.php:32
+msgid "Scan Media Library"
+msgstr ""
+
+#: includes/admin/class-tab-bulk.php:26
+msgid "Enqueues every image attachment and all its generated sizes."
+msgstr ""
+
+#: includes/admin/class-tab-bulk.php:29
+msgid "Only images without an existing .webp/.avif sibling"
+msgstr ""
+
+#: includes/admin/class-tab-bulk.php:38
+msgid "Or pick custom folders"
+msgstr ""
+
+#: includes/admin/class-tab-bulk.php:39
+msgid "Scans any folder under the WordPress root (subfolders included). Use this for images outside the Media Library."
+msgstr ""
+
+#: includes/admin/class-tab-bulk.php:42
+msgid "Scan selected folders"
+msgstr ""
+
+#: includes/admin/class-tab-bulk.php:48
+msgid "Run the queue"
+msgstr ""
+
+#: includes/admin/class-tab-bulk.php:50
+msgid "Processed one image per HTTP request. You can close this tab: WP-Cron takes over in the background, only more slowly. For fastest bulk use WP-CLI:"
+msgstr ""
+
+#: includes/admin/class-tab-bulk.php:55
+msgid "Start converting"
+msgstr ""
+
+#: includes/admin/class-tab-bulk.php:58
+msgid "Pause"
+msgstr ""
+
+#: includes/admin/class-tab-bulk.php:69
 msgid "Now:"
+msgstr ""
+
+#: includes/admin/class-tab-bulk.php:75
+msgid "No activity yet."
 msgstr ""
 
 #: includes/admin/class-tab-general.php:13
@@ -386,54 +438,58 @@ msgstr ""
 msgid "Save changes"
 msgstr ""
 
-#: includes/admin/class-tab-queue.php:19
+#: includes/admin/class-tab-queue.php:20
 msgid "All"
 msgstr ""
 
-#: includes/admin/class-tab-queue.php:28
+#: includes/admin/class-tab-queue.php:29
 msgid "Queue rows"
 msgstr ""
 
-#: includes/admin/class-tab-queue.php:44
+#: includes/admin/class-tab-queue.php:45
 msgid "Retry failed"
 msgstr ""
 
-#: includes/admin/class-tab-queue.php:45
+#: includes/admin/class-tab-queue.php:46
 msgid "Clear done & skipped"
 msgstr ""
 
-#: includes/admin/class-tab-queue.php:46
+#: includes/admin/class-tab-queue.php:47
 msgid "Reset whole queue"
 msgstr ""
 
 #: includes/admin/class-tab-queue.php:53
+msgid "ID"
+msgstr ""
+
+#: includes/admin/class-tab-queue.php:54
 #: includes/admin/class-tab-tools.php:77
 msgid "File"
 msgstr ""
 
-#: includes/admin/class-tab-queue.php:54
+#: includes/admin/class-tab-queue.php:55
 #: includes/admin/class-tab-tools.php:76
 msgid "Fmt"
 msgstr ""
 
-#: includes/admin/class-tab-queue.php:55
+#: includes/admin/class-tab-queue.php:56
 msgid "Status"
 msgstr ""
 
-#: includes/admin/class-tab-queue.php:56
+#: includes/admin/class-tab-queue.php:57
 msgid "Tries"
 msgstr ""
 
-#: includes/admin/class-tab-queue.php:57
+#: includes/admin/class-tab-queue.php:58
 msgid "Size before → after"
 msgstr ""
 
-#: includes/admin/class-tab-queue.php:58
+#: includes/admin/class-tab-queue.php:59
 #: includes/admin/class-tab-tools.php:78
 msgid "Message"
 msgstr ""
 
-#: includes/admin/class-tab-queue.php:63
+#: includes/admin/class-tab-queue.php:64
 msgid "Nothing in this filter."
 msgstr ""
 
@@ -497,55 +553,80 @@ msgstr ""
 msgid "Level"
 msgstr ""
 
-#: includes/admin/class-tab-tools.php:111
-#, php-format
-msgid "Deleted %d .%s files."
+#: includes/admin/class-tab-tools.php:87
+msgid "Error"
 msgstr ""
 
-#: includes/admin/class-tab-tools.php:116
+#. translators: 1: number of files, 2: file extension, webp or avif
+#: includes/admin/class-tab-tools.php:112
+#, php-format
+msgid "Deleted %1$d .%2$s files."
+msgstr ""
+
+#: includes/admin/class-tab-tools.php:117
 msgid "Log cleared."
 msgstr ""
 
-#: includes/class-plugin.php:105
+#: includes/class-plugin.php:53
 msgid "The plugin cannot be activated: this server needs GD or Imagick with WebP or AVIF support."
 msgstr ""
 
-#: includes/class-plugin.php:106
+#: includes/class-plugin.php:61
+msgid "The plugin cannot be activated: the database did not create its table."
+msgstr ""
+
+#: includes/class-plugin.php:115
 msgid "Activation failed"
+msgstr ""
+
+#: includes/class-plugin.php:127
+msgid "Lighter Images does nothing while Image Optimalization is active. It is the same plugin under its former name, and the two together could delete converted images. Deactivate Image Optimalization to let Lighter Images take over."
 msgstr ""
 
 #: includes/integrations/class-media-library.php:36
 msgid "Optimized"
 msgstr ""
 
-#: includes/integrations/class-media-library.php:83
-#: includes/integrations/class-media-library.php:95
-msgid "sizes"
-msgstr ""
+#. translators: 1: number of sizes of the image that have a copy in this format, 2: number of all its sizes
+#: includes/integrations/class-media-library.php:84
+#: includes/integrations/class-media-library.php:97
+#, php-format
+msgid "%1$d of %2$d size"
+msgid_plural "%1$d of %2$d sizes"
+msgstr[0] ""
+msgstr[1] ""
 
-#: includes/integrations/class-media-library.php:122
+#: includes/integrations/class-media-library.php:125
 msgid "Regenerate"
 msgstr ""
 
-#: includes/integrations/class-media-library.php:154
-#: includes/integrations/class-media-library.php:212
+#: includes/integrations/class-media-library.php:157
+#: includes/integrations/class-media-library.php:216
 msgid "Regenerate WebP/AVIF"
 msgstr ""
 
-#: includes/integrations/class-media-library.php:248
-#: includes/workers/class-ajax-worker.php:115
+#: includes/integrations/class-media-library.php:193
+msgid "Size"
+msgstr ""
+
+#: includes/integrations/class-media-library.php:253
+#: includes/workers/class-ajax-worker.php:134
 msgid "Permission denied."
 msgstr ""
 
-#: includes/integrations/class-media-library.php:252
+#: includes/integrations/class-media-library.php:257
 msgid "Missing attachment."
 msgstr ""
 
-#: includes/integrations/class-media-library.php:258
+#: includes/integrations/class-media-library.php:263
 msgid "Attachment file not found."
 msgstr ""
 
-#: includes/workers/class-ajax-worker.php:50
-#: includes/workers/class-ajax-worker.php:135
+#: includes/workers/class-ajax-worker.php:59
+#: includes/workers/class-ajax-worker.php:152
 msgid "No target formats selected."
+msgstr ""
+
+#: includes/workers/class-ajax-worker.php:67
+msgid "Invalid folder."
 msgstr ""

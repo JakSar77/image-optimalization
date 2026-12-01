@@ -1,4 +1,4 @@
-# Image Optimalization – zadání pluginu
+# Lighter Images – zadání pluginu
 
 Plugin zdarma pro WordPress, který převádí obrázky (JPG, JPEG, PNG, GIF) do moderních formátů **WebP** a **AVIF**. Cíl: jeden kvalitní, stabilní plugin – **bez placených funkcí, bez cloudu, bez API klíčů**.
 
@@ -44,7 +44,7 @@ Každý obrázek se konvertuje v samostatném AJAX / cron / WP-CLI volání. Pok
 - **Při uploadu** (nová příloha) – přes `wp_update_attachment_metadata`, ale **asynchronně** (cron za 30 s), aby to nezpomalilo upload.
 - **Hromadně – existující obrázky v Media Library** (podle attachment ID, včetně všech sizes).
 - **Hromadně – libovolná složka na serveru** (jstree výběr, rekurzivně, s ochranou proti path traversal).
-- **Přes WP-CLI** (`wp image-optim run`, `wp image-optim queue`).
+- **Přes WP-CLI** (`wp lighter-images run`, `wp lighter-images queue`).
 
 ### 2.3 Doručování (serving)
 - **Apache**: automatická instalace `.htaccess` pravidel (rewrite na `.webp` / `.avif` podle `Accept` headeru, AVIF má prioritu před WebP).
@@ -70,7 +70,7 @@ Každý obrázek se konvertuje v samostatném AJAX / cron / WP-CLI volání. Pok
 | Neuvolněná paměť v GD | Obrázek se vždy uvolní ve `finally {}` bloku. |
 | Neuvolněná paměť v Imagick | `$image->clear(); $image->destroy();` ve `finally`. |
 | Imagick přes blob | `$image->writeImage($output)` místo `file_put_contents( $image->getImageBlob() )`. |
-| AJAX zpracovává celou složku | AJAX zpracuje **jeden soubor**, vrátí progress, JS volá další request. Fronta v custom DB tabulce (`wp_image_optim_queue`). |
+| AJAX zpracovává celou složku | AJAX zpracuje **jeden soubor**, vrátí progress, JS volá další request. Fronta v custom DB tabulce (`wp_lighter_images_queue`). |
 | Timeout na celé složce | Každý request má vlastní 120 s limit, stačí to na jeden obrázek i na pomalém serveru. |
 | Žádná obnova po chybě | Položka ve frontě má stav (`pending`, `processing`, `done`, `failed`, `skipped`) + `attempts` + `last_error`. Po `MAX_ATTEMPTS` (default 3) jde do `failed`. |
 | Málo paměti na serveru | Limit se zkusí navýšit (nikdy snížit), ale spoléháme na preflight check. |
@@ -78,23 +78,23 @@ Každý obrázek se konvertuje v samostatném AJAX / cron / WP-CLI volání. Pok
 | Stav uložený v souboru | Stav je v DB tabulce (dotazovatelné, resetovatelné, vidí to uživatel v UI). |
 | Chybí tlačítko pro smazání výstupů | Je v UI, s potvrzovacím dialogem. |
 | AVIF v GD bez kontroly | Aktivace zkontroluje `function_exists('imageavif')` (PHP 8.1+) a verzi `libavif`. Pokud chybí, AVIF se v UI skryje, WebP funguje dál. |
-| Žádný log | Každá chyba do `wp_image_optim_log` (s rotací, max např. 1000 záznamů), dostupné v UI. |
+| Žádný log | Každá chyba do `wp_lighter_images_log` (s rotací, max např. 1000 záznamů), dostupné v UI. |
 
 ---
 
 ## 4. Architektura
 
 ```
-image-optimalization/
-├── image-optimalization.php           # bootstrap, aktivace/deaktivace/odinstalace
+lighter-images/
+├── lighter-images.php           # bootstrap, aktivace/deaktivace/odinstalace
 ├── readme.txt                         # WP.org readme
 ├── SPECIFICATION.md                   # tento soubor
 ├── uninstall.php                      # drop tables, delete options
 ├── includes/
 │   ├── class-plugin.php               # hlavní třída
 │   ├── class-settings.php             # nastavení (get/set, defaults, sanitize)
-│   ├── class-queue.php                # práce s wp_image_optim_queue
-│   ├── class-logger.php               # práce s wp_image_optim_log
+│   ├── class-queue.php                # práce s wp_lighter_images_queue
+│   ├── class-logger.php               # práce s wp_lighter_images_log
 │   ├── class-server-config.php        # pravidla pro .htaccess a úsek pro Nginx
 │   ├── class-variants.php             # jediné místo, které maže originály a převedené soubory
 │   ├── class-variant-file.php         # pozná neúplný převedený soubor
@@ -114,7 +114,7 @@ image-optimalization/
 │   │   ├── class-attachment-guard.php # přílohy, jejichž originály už neexistují
 │   │   └── class-media-library.php    # sloupec, přegenerování, stav přílohy
 │   ├── cli/
-│   │   └── class-cli.php              # wp image-optim *
+│   │   └── class-cli.php              # wp lighter-images *
 │   └── admin/
 │       ├── class-admin.php            # menu, enqueue
 │       ├── class-tab-general.php      # nastavení
@@ -127,13 +127,13 @@ image-optimalization/
 │   ├── jstree/                        # strom složek (knihovna jsTree, MIT)
 │   └── icon.svg
 └── languages/
-    └── image-optimalization.pot
+    └── lighter-images.pot
 ```
 
 ### 4.1 Tabulka fronty
 
 ```sql
-CREATE TABLE wp_image_optim_queue (
+CREATE TABLE wp_lighter_images_queue (
     id           BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     source_path  VARCHAR(512) NOT NULL,         -- absolutní cesta k originálu
     target_format ENUM('webp','avif') NOT NULL,
@@ -185,7 +185,7 @@ CREATE TABLE wp_image_optim_queue (
 
 ## 5. UI / UX (admin)
 
-Menu **Media → Image Optimalization**, karty:
+Menu **Media → Lighter Images**, karty:
 
 1. **Settings** – kvalita, povolené přípony, metoda (GD/Imagick/Auto), auto-convert při uploadu, serve method, mazání originálů (s velkým varováním).
 2. **Bulk Convert** – dvě podkarty:
@@ -212,7 +212,7 @@ Menu **Media → Image Optimalization**, karty:
 - **Path traversal** – cesta od prohlížeče se prochází po jednotlivých názvech a každý krok musí skončit ve složce uvnitř kořene webu; symbolický odkaz ani `..` ven nevede.
 - Sanitize `$_POST['folder']`, `$_POST['format']`, `$_POST['only_missing']`.
 - `wp_delete_file()` místo `unlink()`; originál se maže, jen když zůstane použitelná varianta, a naopak.
-- Filter `image_optim_abspath` pro Bedrock a podobná custom layouts.
+- Filter `lighter_images_abspath` pro Bedrock a podobná custom layouts.
 - Při deaktivaci: **nevymazat** výstupní `.webp` / `.avif` soubory (web by vypadl). Je to volba v Tools.
 - Při odinstalaci (`uninstall.php`): drop tabulky, delete options, **ponechat výstupní soubory** – dokumentovat v readme.
 
@@ -221,13 +221,13 @@ Menu **Media → Image Optimalization**, karty:
 ## 7. Hooks pro vývojáře
 
 ### Filtry
-- `image_optim_abspath( $path )` – složka, kterou výběr složek nesmí opustit.
-- `image_optim_htaccess( $block )` – úprava bloku pro `.htaccess`.
-- `image_optim_quality( $quality, $format, $path )` – kvalita per obrázek.
+- `lighter_images_abspath( $path )` – složka, kterou výběr složek nesmí opustit.
+- `lighter_images_htaccess( $block )` – úprava bloku pro `.htaccess`.
+- `lighter_images_quality( $quality, $format, $path )` – kvalita per obrázek.
 
 ### Akce
-- `image_optim_before_convert( $path, $format )`
-- `image_optim_after_convert( $result, $path, $format )` – `$result` je `Image_Optim_Converter_Result`.
+- `lighter_images_before_convert( $path, $format )`
+- `lighter_images_after_convert( $result, $path, $format )` – `$result` je `Lighter_Images_Converter_Result`.
 
 ---
 
@@ -245,8 +245,8 @@ Menu **Media → Image Optimalization**, karty:
 ## 9. Licence a publikace
 
 - **GPLv2 or later** (povinnost pro WP.org repo).
-- **Text domain**: `image-optimalization`.
-- **Plugin slug**: `image-optimalization`.
+- **Text domain**: `lighter-images`.
+- **Plugin slug**: `lighter-images`.
 - **Autor**: Jakub Šarm, https://jakubsarm.eu/.
 - **Zdarma**, bez cloudu, bez API, bez placené verze. Cílem je kvalitní open-source alternativa k placeným službám.
 
@@ -304,7 +304,7 @@ Aby zadání bylo ostré, evidujeme co nechceme:
 
 ## 12. Otevřené otázky k vyjasnění před kódováním
 
-1. **Název pluginu** – správný anglický tvar je `Optimization`, slug `image-optimization` ale na WP.org patří jinému pluginu. **Zůstává `image-optimalization` pro repozitář, složku, text domain i slug.**
+1. **Název pluginu** – správný anglický tvar je `Optimization`, slug `image-optimization` ale na WP.org patří jinému pluginu. **Od verze 2.0.0 se plugin jmenuje Lighter Images a slug, složka i text domain jsou `lighter-images`.**
 2. **AVIF priorita nad WebP** – default `Accept: image/avif,image/webp` → vrací AVIF. Má být toto default, nebo uživatel volí? **Doporučení: AVIF má prioritu, pokud existuje soubor.**
 3. **Default kvalita** – WebP 82, AVIF 60. Ok?
 4. **Formát cílových souborů** – `foto.jpg.webp` (přípona se připojuje, srcset-safe) nebo `foto.webp` (čistější)? **Doporučení: `foto.jpg.webp` – kompatibilita s rewrite, nepřepisuje originál pokud by měl stejný basename.**

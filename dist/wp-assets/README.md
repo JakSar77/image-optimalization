@@ -69,7 +69,7 @@ defaults often output wrong size.
 ## Committing to WordPress.org SVN
 
 Once your plugin submission is approved, WP.org gives you an SVN repo like
-`https://plugins.svn.wordpress.org/image-optimalization/`. Its layout:
+`https://plugins.svn.wordpress.org/lighter-images/`. Its layout:
 
 ```
 trunk/                       ← the current plugin code

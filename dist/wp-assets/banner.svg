@@ -2,7 +2,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1544" height="500" viewBox="0 0 1544 500"
      preserveAspectRatio="xMidYMid meet" shape-rendering="geometricPrecision">
   <!--
-    Plugin banner for Image Optimalization.
+    Plugin banner for Lighter Images.
     1544×500 master — exports cleanly to 772×250 (normal) and 1544×500 (retina) PNG.
   -->
   <defs>
@@ -29,7 +29,7 @@
 
   <!-- LEFT: product name + tagline -->
   <g font-family="Inter, -apple-system, Segoe UI, Helvetica, Arial, sans-serif" fill="#FFFFFF">
-    <text x="80" y="200" font-size="88" font-weight="800" letter-spacing="-2">Image Optimalization</text>
+    <text x="80" y="200" font-size="88" font-weight="800" letter-spacing="-2">Lighter Images</text>
     <text x="80" y="260" font-size="34" font-weight="400" opacity="0.88">
       Convert JPG, PNG and GIF to WebP and AVIF
     </text>

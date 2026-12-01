@@ -10,15 +10,15 @@ defined( 'WP_UNINSTALL_PLUGIN' ) || exit;
 
 global $wpdb;
 
-$tables = [
-	$wpdb->prefix . 'image_optim_queue',
-	$wpdb->prefix . 'image_optim_log',
-];
-foreach ( $tables as $table ) {
-	$wpdb->query( "DROP TABLE IF EXISTS `{$table}`" );
-}
+// phpcs:disable WordPress.DB.DirectDatabaseQuery -- Removing the tables of the plugin, core has no function for that.
+$wpdb->query( "DROP TABLE IF EXISTS `{$wpdb->prefix}lighter_images_queue`" );
+$wpdb->query( "DROP TABLE IF EXISTS `{$wpdb->prefix}lighter_images_log`" );
+// phpcs:enable
 
-delete_site_option( 'image_optim_settings' );
-delete_site_option( 'image_optim_active' );
-delete_site_option( 'image_optim_db_version' );
-delete_site_option( 'image_optim_capabilities' );
+delete_option( 'lighter_images_paused' );
+delete_option( 'lighter_images_browser_seen' );
+delete_option( 'lighter_images_browser_row' );
+delete_site_option( 'lighter_images_settings' );
+delete_site_option( 'lighter_images_active' );
+delete_site_option( 'lighter_images_db_version' );
+delete_site_option( 'lighter_images_capabilities' );

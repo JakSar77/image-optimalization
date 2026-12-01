@@ -3,9 +3,9 @@ declare( strict_types=1 );
 
 defined( 'ABSPATH' ) || exit;
 
-final class Image_Optim_Settings {
+final class Lighter_Images_Settings {
 
-	private const OPTION_KEY = 'image_optim_settings';
+	private const OPTION_KEY = 'lighter_images_settings';
 
 	/** @var array<string,mixed>|null */
 	private static ?array $cache = null;
@@ -49,6 +49,27 @@ final class Image_Optim_Settings {
 	public static function get( string $key ) {
 		$all = self::all();
 		return $all[ $key ] ?? null;
+	}
+
+	/**
+	 * The formats to make: those of the settings that this server can write.
+	 *
+	 * Many servers cannot write AVIF. Queued anyway, every image would leave a failed row behind.
+	 *
+	 * @return string[]
+	 */
+	public static function formats(): array {
+		return self::producible( (array) self::get( 'formats' ) );
+	}
+
+	/**
+	 * @param string[] $formats Formats asked for.
+	 * @return string[] Those of them that this server can write, in the usual order.
+	 */
+	public static function producible( array $formats ): array {
+		$known = array_intersect( Lighter_Images_Variants::FORMATS, $formats );
+
+		return array_values( array_filter( $known, [ 'Lighter_Images_Preflight', 'can_produce' ] ) );
 	}
 
 	/**

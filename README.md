@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="dist/wp-assets/banner-1544x500.png" alt="Image Optimalization: JPG, PNG and GIF converted to WebP and AVIF" width="820">
+<img src="dist/wp-assets/banner-1544x500.png" alt="Lighter Images: JPG, PNG and GIF converted to WebP and AVIF" width="820">
 
-# Image Optimalization
+# Lighter Images
 
 **WebP and AVIF for WordPress, made on your own server.**<br>
 No cloud, no account, no image limit, no Pro version.
@@ -62,10 +62,9 @@ Your pictures will differ. Among these, WebP at 1024 px saved from 27 to 90 % an
 ## Quick start
 
 1. Download the ZIP from the [latest release](https://github.com/JakSar77/image-optimalization/releases/latest), upload it in **Plugins → Add Plugin → Upload Plugin** and activate it.
-2. Open **Media → Image Optimalization**. The *Server capabilities* card shows which formats your server can really encode.
-3. Do you have animated GIFs? Untick **GIF** under *Convert extensions* and save. Only the first frame gets converted, so they would stop moving.
-4. In **Bulk Convert**, press **Scan Media Library**, then **Start converting**, and leave the tab open until it is done.
-5. On Nginx there is one more step: [paste the snippet](#nginx).
+2. Open **Media → Lighter Images**. The *Server capabilities* card shows which formats your server can really encode.
+3. In **Bulk Convert**, press **Scan Media Library**, then **Start converting**. You can close the tab: WP-Cron carries on in the background, only more slowly.
+4. On Nginx there is one more step: [paste the snippet](#nginx).
 
 From then on, new uploads are converted in the background. To check that it works, ask for an image the way a browser does:
 
@@ -96,7 +95,7 @@ flowchart LR
     M["Media Library scan"] --> Q
     F["Folder picker"] --> Q
     C["WP-CLI"] --> Q
-    Q[("Queue in the<br>database")] --> K{"Fits into<br>memory?"}
+    Q[("Queue in the<br>database")] --> K{"Still image that keeps<br>its colours and fits<br>into memory?"}
     K -- no --> S["skipped,<br>with the reason"]
     K -- yes --> E["Imagick or GD"]
     E -- smaller --> D["done"]
@@ -170,20 +169,20 @@ Purge the cache once afterwards. On Apache, the rules send `Vary: Accept` only w
 ## WP-CLI
 
 ```bash
-wp image-optim enqueue_media --only-missing                         # the whole Media Library
-wp image-optim enqueue_folder wp-content/uploads --only-missing     # any folder of the site
-wp image-optim run                                                  # work until the queue is empty
-wp image-optim stats
+wp lighter-images enqueue_media --only-missing                         # the whole Media Library
+wp lighter-images enqueue_folder wp-content/uploads --only-missing     # any folder of the site
+wp lighter-images run                                                  # work until the queue is empty
+wp lighter-images stats
 ```
 
 Several workers can share the queue. Six of them in the background, independent of your SSH session:
 
 ```bash
-nohup bash -c 'seq 6 | xargs -P 6 -I{} wp image-optim run' > /tmp/image-optim.log 2>&1 &
-watch -n 10 wp image-optim stats
+nohup bash -c 'seq 6 | xargs -P 6 -I{} wp lighter-images run' > /tmp/lighter-images.log 2>&1 &
+watch -n 10 wp lighter-images stats
 ```
 
-One worker per processor core is plenty. If the time zone of the site is west of UTC, run only one for now, because several workers there can pick up each other's images.
+One worker per processor core is plenty.
 
 <details>
 <summary><b>All commands</b></summary>
@@ -252,9 +251,9 @@ The edit screen of every image in the Media Library also shows its copies size b
 ## Good to know
 
 - **Single sites only.** Multisite is not supported yet, please do not use the plugin there.
-- **Animated GIFs stop moving**, because only the first frame is converted. Untick GIF if you have any.
-- **Colour profiles are dropped.** Photos in sRGB look the same. Photos in Display P3 (most iPhones) or Adobe RGB come out a little paler, so convert them to sRGB before uploading if the colours matter.
-- **Closing the Bulk Convert tab pauses the run**, even though the screen says otherwise. Nothing is lost: open it again and press *Start converting*, or use `wp image-optim run`.
+- **Animated GIF and PNG images are left alone.** A copy would stand still, so they are skipped and visitors get the original.
+- **Colour profiles are kept with Imagick.** Photos in Display P3 (most iPhones) or Adobe RGB keep their colours in the copies. GD cannot keep a profile, so it skips such photos, and CMYK JPEGs are always skipped. An sRGB profile is left out, because browsers assume sRGB anyway.
+- **You can close the Bulk Convert tab.** A minute later WP-Cron takes over, only more slowly. WP-Cron runs when the site has visitors, so on a quiet site use a real cron job or WP-CLI. *Pause* stops a bulk run, uploads are still converted.
 - **Copies need space.** In the measurement above, WebP and AVIF together took another 74 % of the space of the JPGs they belong to.
 - **Very large uploads.** When WordPress scales an upload down to 2560 px, the plugin converts the scaled image and its sizes. The untouched upload stays as it is.
 - **Delete originals** works for images converted in the Bulk Convert tab, not for WP-Cron and WP-CLI. Make a backup before you turn it on.
@@ -264,15 +263,15 @@ The edit screen of every image in the Media Library also shows its copies size b
 
 | Hook | Arguments | Purpose |
 |---|---|---|
-| `image_optim_quality` (filter) | `int $quality, string $format, string $path` | Quality of a single conversion |
-| `image_optim_htaccess` (filter) | `string $block` | The Apache rules before they are written |
-| `image_optim_abspath` (filter) | `string $path` | The directory the folder picker may not leave, by default the WordPress root |
-| `image_optim_before_convert` (action) | `string $path, string $format` | Before a conversion in the Bulk Convert tab |
-| `image_optim_after_convert` (action) | `Image_Optim_Converter_Result $result, string $path, string $format` | After it, successful or not |
+| `lighter_images_quality` (filter) | `int $quality, string $format, string $path` | Quality of a single conversion |
+| `lighter_images_htaccess` (filter) | `string $block` | The Apache rules before they are written |
+| `lighter_images_abspath` (filter) | `string $path` | The directory the folder picker may not leave, by default the WordPress root |
+| `lighter_images_before_convert` (action) | `string $path, string $format` | Before every conversion: in the browser, by WP-Cron and by WP-CLI |
+| `lighter_images_after_convert` (action) | `Lighter_Images_Converter_Result $result, string $path, string $format` | After it, successful or not |
 
 ```php
 // Compress big photos a little harder than the rest.
-add_filter( 'image_optim_quality', function ( int $quality, string $format, string $path ): int {
+add_filter( 'lighter_images_quality', function ( int $quality, string $format, string $path ): int {
     return filesize( $path ) > 2 * MB_IN_BYTES ? $quality - 10 : $quality;
 }, 10, 3 );
 ```
@@ -281,24 +280,26 @@ add_filter( 'image_optim_quality', function ( int $quality, string $format, stri
 <summary><b>Files of the plugin</b></summary>
 
 ```text
-image-optimalization/
-├── image-optimalization.php              bootstrap
+lighter-images/
+├── lighter-images.php                    bootstrap
 ├── uninstall.php                         drops the tables and options
 ├── includes/
 │   ├── class-plugin.php                  activation, deactivation, hooks
 │   ├── class-settings.php                options and their validation
 │   ├── class-queue.php                   the queue in the database
 │   ├── class-preflight.php               what the server can do, memory estimate
-│   ├── class-conversion.php              limits and size check shared by all workers
+│   ├── class-animation.php               tells animated GIF and PNG images from still ones
+│   ├── class-color-profile.php           reads and judges colour profiles
+│   ├── class-conversion.php              one conversion, the same for all workers
 │   ├── class-variants.php                the only place that deletes originals and copies
 │   ├── class-variant-file.php            tells complete files from truncated ones
 │   ├── class-server-config.php           .htaccess rules and the Nginx snippet
 │   ├── class-folders.php                 read-only view of the folders for the picker
 │   ├── class-logger.php                  error log
 │   ├── converters/                       Imagick, GD and the temporary file
-│   ├── workers/class-ajax-worker.php     one image per request
+│   ├── workers/                          one image per request, and the same in the background
 │   ├── integrations/                     uploads, Media Library, guard of names
-│   ├── cli/class-cli.php                 wp image-optim
+│   ├── cli/class-cli.php                 wp lighter-images
 │   └── admin/                            the four tabs
 ├── assets/                               admin.css, admin.js, jsTree
 └── languages/                            .pot file for translators
@@ -348,6 +349,13 @@ On Apache, add `?no_avif` or `?no_webp` to the address of the image to leave out
 </details>
 
 <details>
+<summary><b>I used Image Optimalization. How do I switch?</b></summary>
+
+Lighter Images is the same plugin under a new name, chosen for the WordPress.org directory. Deactivate Image Optimalization, then install and activate Lighter Images, and delete Image Optimalization afterwards. As long as both are active, Lighter Images does nothing, because the two together could delete converted images. The copies stay and are used again, the settings are not taken over. Run Bulk Convert once with *Only images without an existing .webp/.avif sibling* unticked, so that the copies of animated images and of photos with a colour profile are redone.
+
+</details>
+
+<details>
 <summary><b>Is my data sent anywhere?</b></summary>
 
 No. There is no telemetry and no external call in the code. It is open source, have a look.
@@ -359,7 +367,7 @@ No. There is no telemetry and no external call in the code. It is open source, h
 <details>
 <summary><b>AVIF shows as not supported</b></summary>
 
-PHP can claim AVIF and still have no AV1 encoder behind it, so the plugin encodes a real 1×1 image and believes the result. Install an encoder for libavif (aom, rav1e or SVT-AV1) or Imagick with AVIF (`convert -list format | grep AVIF`), then deactivate and activate the plugin. WebP works without any of that.
+PHP can claim AVIF and still have no AV1 encoder behind it, so the plugin encodes a real 1×1 image and believes the result. Install an encoder for libavif (aom, rav1e or SVT-AV1) or Imagick with AVIF (`convert -list format | grep AVIF`), then deactivate and activate the plugin. Until then it makes WebP alone, which works without any of that.
 
 </details>
 
@@ -376,7 +384,7 @@ PHP can claim AVIF and still have no AV1 encoder behind it, so the plugin encode
 <details>
 <summary><b>"Plugin file does not exist" after the upload</b></summary>
 
-A previous upload left files behind. Delete the `image-optimalization*` folders in `wp-content/plugins/` and upload the ZIP again.
+A previous upload left files behind. Delete the `lighter-images*` folders in `wp-content/plugins/` and upload the ZIP again.
 
 </details>
 
@@ -384,7 +392,7 @@ Something else? [Open an issue](https://github.com/JakSar77/image-optimalization
 
 ## Contributing
 
-Bug reports, ideas and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) says what helps and how to build the ZIP, [CHANGELOG.md](CHANGELOG.md) lists what has changed. Translations start from [`languages/image-optimalization.pot`](languages/image-optimalization.pot).
+Bug reports, ideas and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) says what helps and how to build the ZIP, [CHANGELOG.md](CHANGELOG.md) lists what has changed. Translations start from [`languages/lighter-images.pot`](languages/lighter-images.pot).
 
 If the plugin saved your visitors some data, a star helps others find it.
 
@@ -394,4 +402,4 @@ This plugin was inspired by four WordPress plugins: [Images to WebP](https://wor
 
 ## License
 
-Copyright (C) 2026 [Jakub Šarm](https://jakubsarm.eu/). [GPL v2 or later](LICENSE), see also [NOTICE.md](NOTICE.md). Bundled: [jsTree 3.3.17](https://github.com/vakata/jstree), Copyright (c) 2014 Ivan Bozhanov, [MIT License](assets/jstree/LICENSE-MIT), unmodified.
+Copyright (C) 2026 [Jakub Šarm](https://jakubsarm.eu/). [GPL v2 or later](LICENSE), see also [NOTICE.txt](NOTICE.txt). Bundled: [jsTree 3.3.17](https://github.com/vakata/jstree), Copyright (c) 2014 Ivan Bozhanov, [MIT License](assets/jstree/LICENSE-MIT), unmodified.

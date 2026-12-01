@@ -3,16 +3,126 @@ declare( strict_types=1 );
 
 defined( 'ABSPATH' ) || exit;
 
-final class Image_Optim_Conversion {
+final class Lighter_Images_Conversion {
 
 	private const MEMORY_LIMIT = '1024M';
 
 	private const SECONDS_PER_IMAGE = 120;
 
 	/**
+	 * Works off a row of the queue, the same way in every worker.
+	 *
+	 * @param array<string,mixed> $row Row the worker has claimed.
+	 * @return string What became of it: "done", "skipped" or "failed".
+	 */
+	public static function process( array $row ): string {
+		$id     = (int) $row['id'];
+		$path   = (string) $row['source_path'];
+		$format = (string) $row['target_format'];
+
+		try {
+			$result = self::convert( $path, $format );
+		} catch ( Throwable $problem ) {
+			// Other plugins take part in a conversion. Whatever they throw must not end the whole run.
+			$result = Lighter_Images_Converter_Result::fail( 'uncaught: ' . $problem->getMessage() );
+		}
+
+		if ( $result->success ) {
+			Lighter_Images_Queue::mark_done( $id, $result->size_before, $result->size_after );
+
+			return 'done';
+		}
+
+		if ( null !== $result->skipped_reason ) {
+			if ( $result->refused ) {
+				Lighter_Images_Variants::delete_for_rebuild( $path, [ $format ] );
+			}
+
+			Lighter_Images_Queue::mark_skipped( $id, $result->skipped_reason );
+
+			return 'skipped';
+		}
+
+		Lighter_Images_Queue::mark_failed( $id, (string) $result->error, $result->final ? Lighter_Images_Queue::MAX_ATTEMPTS : (int) $row['attempts'] );
+		Lighter_Images_Logger::error( (string) $result->error, $path, $format );
+
+		return 'failed';
+	}
+
+	private static function convert( string $path, string $format ): Lighter_Images_Converter_Result {
+		$check = Lighter_Images_Preflight::check_image( $path );
+
+		if ( ! $check['ok'] ) {
+			Lighter_Images_Logger::info( 'skip: ' . $check['reason'], $path, $format );
+
+			return $check['refused']
+				? Lighter_Images_Converter_Result::refused( $check['reason'] )
+				: Lighter_Images_Converter_Result::skipped( $check['reason'] );
+		}
+
+		self::extend_limits();
+
+		$converter = self::pick_converter( $format );
+
+		if ( null === $converter ) {
+			return Lighter_Images_Converter_Result::fail( "no converter supports {$format}", true );
+		}
+
+		$quality = (int) Lighter_Images_Settings::get( 'webp' === $format ? 'webp_quality' : 'avif_quality' );
+		$quality = (int) apply_filters( 'lighter_images_quality', $quality, $format, $path );
+
+		do_action( 'lighter_images_before_convert', $path, $format );
+
+		$result = $converter->convert( $path, $format, $quality, $check['profile'] );
+
+		do_action( 'lighter_images_after_convert', $result, $path, $format );
+
+		if ( $result->refused ) {
+			Lighter_Images_Logger::info( 'skip: ' . $result->skipped_reason, $path, $format );
+
+			// This converter cannot keep the profile, but an earlier conversion with another one may have. Its copy stays.
+			if ( self::has_faithful_copy( $path, $format, $check['profile'] ) ) {
+				return Lighter_Images_Converter_Result::skipped( $result->skipped_reason . '; the copy made before keeps the profile and stays' );
+			}
+		}
+
+		$rejected = $result->success ? self::reject_if_not_smaller( $result ) : null;
+
+		return null === $rejected ? $result : Lighter_Images_Converter_Result::skipped( $rejected );
+	}
+
+	/**
+	 * Whether the copy that is there already carries the profile and shows the image as it is now.
+	 */
+	private static function has_faithful_copy( string $path, string $format, string $profile ): bool {
+		return '' !== $profile
+			&& Lighter_Images_Variants::all_present( $path, [ $format ] )
+			&& Lighter_Images_Color_Profile::is_in( Lighter_Images_Variants::path( $path, $format ), $profile );
+	}
+
+	/**
+	 * Imagick copes better with big files, so it comes first unless the settings name the other one.
+	 */
+	private static function pick_converter( string $format ): ?Lighter_Images_Converter {
+		$converters = [ new Lighter_Images_Imagick_Converter(), new Lighter_Images_GD_Converter() ];
+
+		if ( 'gd' === Lighter_Images_Settings::get( 'method' ) ) {
+			$converters = array_reverse( $converters );
+		}
+
+		foreach ( $converters as $converter ) {
+			if ( $converter->supports( $format ) ) {
+				return $converter;
+			}
+		}
+
+		return null;
+	}
+
+	/**
 	 * Gives the next conversion more room where the host allows it, and never less than it has.
 	 */
-	public static function extend_limits(): void {
+	private static function extend_limits(): void {
 		// Without ini_get() the current limits are unknown, and a blind change could lower them.
 		if ( ! function_exists( 'ini_get' ) ) {
 			return;
@@ -25,8 +135,8 @@ final class Image_Optim_Conversion {
 	/**
 	 * Drops an output that saves nothing and returns the reason for the queue, or null if it is kept.
 	 */
-	public static function reject_if_not_smaller( Image_Optim_Converter_Result $result ): ?string {
-		if ( $result->size_after < $result->size_before || ! Image_Optim_Settings::get( 'skip_larger' ) ) {
+	private static function reject_if_not_smaller( Lighter_Images_Converter_Result $result ): ?string {
+		if ( $result->size_after < $result->size_before || ! Lighter_Images_Settings::get( 'skip_larger' ) ) {
 			return null;
 		}
 
@@ -51,7 +161,7 @@ final class Image_Optim_Conversion {
 		}
 
 		// Silenced, because PHP 8.5 warns when the host caps the value with max_memory_limit.
-		@ini_set( 'memory_limit', self::MEMORY_LIMIT ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, WordPress.PHP.IniSet.memory_limit_Disallowed
+		@ini_set( 'memory_limit', self::MEMORY_LIMIT ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, WordPress.PHP.IniSet.memory_limit_Disallowed, Squiz.PHP.DiscouragedFunctions.Discouraged
 	}
 
 	private static function restart_time_limit(): void {
@@ -67,6 +177,6 @@ final class Image_Optim_Conversion {
 		}
 
 		// Called every time, because it also restarts the clock. A longer limit must not be cut to ours.
-		@set_time_limit( max( $current, self::SECONDS_PER_IMAGE ) ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged
+		@set_time_limit( max( $current, self::SECONDS_PER_IMAGE ) ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, Squiz.PHP.DiscouragedFunctions.Discouraged
 	}
 }

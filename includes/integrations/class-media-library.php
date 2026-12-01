@@ -12,11 +12,11 @@ defined( 'ABSPATH' ) || exit;
  * 2. A read-only field on the attachment edit screen showing which sizes have
  *    valid .webp/.avif siblings, and how much disk was saved.
  *
- * Cleaning up after a deleted attachment is the job of Image_Optim_Variants.
+ * Cleaning up after a deleted attachment is the job of Lighter_Images_Variants.
  */
-final class Image_Optim_Media_Library {
+final class Lighter_Images_Media_Library {
 
-	private const ACTION = 'image_optim_regen_attachment';
+	private const ACTION = 'lighter_images_regen_attachment';
 
 	public static function register(): void {
 		add_filter( 'media_row_actions', [ __CLASS__, 'row_actions' ], 10, 2 );
@@ -33,12 +33,12 @@ final class Image_Optim_Media_Library {
 	 * @return array<string,string>
 	 */
 	public static function register_column( array $cols ): array {
-		$cols['image_optim_status'] = __( 'Optimized', 'image-optimalization' );
+		$cols['lighter_images_status'] = __( 'Optimized', 'lighter-images' );
 		return $cols;
 	}
 
 	public static function render_column( string $column, int $post_id ): void {
-		if ( $column !== 'image_optim_status' ) {
+		if ( $column !== 'lighter_images_status' ) {
 			return;
 		}
 		$mime = get_post_mime_type( $post_id );
@@ -74,31 +74,33 @@ final class Image_Optim_Media_Library {
 			if ( file_exists( $p . '.avif' ) ) { $avif_have++; }
 		}
 
-		$enabled = (array) Image_Optim_Settings::get( 'formats' );
+		$enabled = Lighter_Images_Settings::formats();
 
 		echo '<span class="io-ml-col">';
 
 		if ( in_array( 'webp', $enabled, true ) ) {
 			$cls = $webp_have === $total ? 'webp' : ( $webp_have === 0 ? 'missing' : 'webp' );
-			$title = sprintf( '%d / %d %s', $webp_have, $total, esc_attr__( 'sizes', 'image-optimalization' ) );
+			/* translators: 1: number of sizes of the image that have a copy in this format, 2: number of all its sizes */
+			$title = sprintf( _n( '%1$d of %2$d size', '%1$d of %2$d sizes', $total, 'lighter-images' ), $webp_have, $total );
 			printf(
 				'<span class="io-ml-row" title="%s"><span class="io-ml-tag %s">WEBP</span> %d/%d</span>',
 				esc_attr( $title ),
 				esc_attr( $cls ),
-				$webp_have,
-				$total
+				(int) $webp_have,
+				(int) $total
 			);
 		}
 
 		if ( in_array( 'avif', $enabled, true ) ) {
 			$cls = $avif_have === $total ? 'avif' : ( $avif_have === 0 ? 'missing' : 'avif' );
-			$title = sprintf( '%d / %d %s', $avif_have, $total, esc_attr__( 'sizes', 'image-optimalization' ) );
+			/* translators: 1: number of sizes of the image that have a copy in this format, 2: number of all its sizes */
+			$title = sprintf( _n( '%1$d of %2$d size', '%1$d of %2$d sizes', $total, 'lighter-images' ), $avif_have, $total );
 			printf(
 				'<span class="io-ml-row" title="%s"><span class="io-ml-tag %s">AVIF</span> %d/%d</span>',
 				esc_attr( $title ),
 				esc_attr( $cls ),
-				$avif_have,
-				$total
+				(int) $avif_have,
+				(int) $total
 			);
 		}
 
@@ -108,7 +110,8 @@ final class Image_Optim_Media_Library {
 			$count = $fmt === 'webp' ? $webp_have : $avif_have;
 			if ( $count < $total ) { $needs_work = true; break; }
 		}
-		if ( $needs_work ) {
+		// The link leads to admin-post.php, which lets only administrators through.
+		if ( $needs_work && current_user_can( 'manage_options' ) ) {
 			$url = wp_nonce_url(
 				add_query_arg(
 					[ 'action' => self::ACTION, 'attachment_id' => $post_id ],
@@ -119,7 +122,7 @@ final class Image_Optim_Media_Library {
 			printf(
 				'<a href="%s">%s</a>',
 				esc_url( $url ),
-				esc_html__( 'Regenerate', 'image-optimalization' )
+				esc_html__( 'Regenerate', 'lighter-images' )
 			);
 		}
 
@@ -148,10 +151,10 @@ final class Image_Optim_Media_Library {
 			),
 			self::ACTION . '_' . $post->ID
 		);
-		$actions['image_optim_regen'] = sprintf(
+		$actions['lighter_images_regen'] = sprintf(
 			'<a href="%s">%s</a>',
 			esc_url( $url ),
-			esc_html__( 'Regenerate WebP/AVIF', 'image-optimalization' )
+			esc_html__( 'Regenerate WebP/AVIF', 'lighter-images' )
 		);
 		return $actions;
 	}
@@ -171,7 +174,7 @@ final class Image_Optim_Media_Library {
 			return $fields;
 		}
 
-		$formats = (array) Image_Optim_Settings::get( 'formats' );
+		$formats = Lighter_Images_Settings::formats();
 		$rows    = [];
 		$rows[]  = self::row_for( basename( $file ), $file, $formats );
 
@@ -186,8 +189,8 @@ final class Image_Optim_Media_Library {
 			}
 		}
 
-		$html  = '<table style="width:100%;border-collapse:collapse" class="image-optim-media-field">';
-		$html .= '<thead><tr><th style="text-align:left">Size</th>';
+		$html  = '<table style="width:100%;border-collapse:collapse" class="lighter-images-media-field">';
+		$html .= '<thead><tr><th style="text-align:left">' . esc_html__( 'Size', 'lighter-images' ) . '</th>';
 		foreach ( $formats as $f ) {
 			$html .= '<th>' . esc_html( strtoupper( $f ) ) . '</th>';
 		}
@@ -202,17 +205,19 @@ final class Image_Optim_Media_Library {
 		}
 		$html .= '</tbody></table>';
 
-		$regen_url = wp_nonce_url(
-			add_query_arg(
-				[ 'action' => self::ACTION, 'attachment_id' => $post->ID ],
-				admin_url( 'admin-post.php' )
-			),
-			self::ACTION . '_' . $post->ID
-		);
-		$html .= '<p style="margin-top:.5em"><a class="button" href="' . esc_url( $regen_url ) . '">' . esc_html__( 'Regenerate WebP/AVIF', 'image-optimalization' ) . '</a></p>';
+		if ( current_user_can( 'manage_options' ) ) {
+			$regen_url = wp_nonce_url(
+				add_query_arg(
+					[ 'action' => self::ACTION, 'attachment_id' => $post->ID ],
+					admin_url( 'admin-post.php' )
+				),
+				self::ACTION . '_' . $post->ID
+			);
+			$html .= '<p style="margin-top:.5em"><a class="button" href="' . esc_url( $regen_url ) . '">' . esc_html__( 'Regenerate WebP/AVIF', 'lighter-images' ) . '</a></p>';
+		}
 
-		$fields['image_optim'] = [
-			'label' => __( 'Image Optimalization', 'image-optimalization' ),
+		$fields['lighter_images'] = [
+			'label' => __( 'Lighter Images', 'lighter-images' ),
 			'input' => 'html',
 			'html'  => $html,
 		];
@@ -245,17 +250,17 @@ final class Image_Optim_Media_Library {
 
 	public static function handle_regen(): void {
 		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( esc_html__( 'Permission denied.', 'image-optimalization' ) );
+			wp_die( esc_html__( 'Permission denied.', 'lighter-images' ) );
 		}
-		$attachment_id = (int) ( $_GET['attachment_id'] ?? 0 );
+		$attachment_id = isset( $_GET['attachment_id'] ) ? absint( $_GET['attachment_id'] ) : 0;
 		if ( ! $attachment_id ) {
-			wp_die( esc_html__( 'Missing attachment.', 'image-optimalization' ) );
+			wp_die( esc_html__( 'Missing attachment.', 'lighter-images' ) );
 		}
 		check_admin_referer( self::ACTION . '_' . $attachment_id );
 
 		$file = get_attached_file( $attachment_id );
 		if ( ! $file || ! is_file( $file ) ) {
-			wp_die( esc_html__( 'Attachment file not found.', 'image-optimalization' ) );
+			wp_die( esc_html__( 'Attachment file not found.', 'lighter-images' ) );
 		}
 
 		$paths = [ $file ];
@@ -269,25 +274,26 @@ final class Image_Optim_Media_Library {
 			}
 		}
 
-		$formats = (array) Image_Optim_Settings::get( 'formats' );
+		// Every copy the rules serve goes, also one in a format the server can no longer write: it would go on showing
+		// the image as it was. Only the formats the server writes are made again.
+		$served  = (array) Lighter_Images_Settings::get( 'formats' );
+		$formats = Lighter_Images_Settings::formats();
 		$added   = 0;
 		foreach ( array_unique( $paths ) as $p ) {
 			// Without a source there is nothing to convert from: its variants are the only copies and stay.
-			if ( ! Image_Optim_Variants::delete_for_rebuild( $p, $formats ) ) {
+			if ( ! Lighter_Images_Variants::delete_for_rebuild( $p, $served ) ) {
 				continue;
 			}
 			foreach ( $formats as $fmt ) {
-				Image_Optim_Queue::enqueue( str_replace( '\\', '/', $p ), $fmt, $attachment_id, 5 );
+				Lighter_Images_Queue::enqueue( str_replace( '\\', '/', $p ), $fmt, $attachment_id, 5 );
 				$added++;
 			}
 		}
 
-		if ( ! wp_next_scheduled( Image_Optim_Upload_Hook::CRON_HOOK ) ) {
-			wp_schedule_single_event( time() + 10, Image_Optim_Upload_Hook::CRON_HOOK );
-		}
+		Lighter_Images_Background::wake( 10 );
 
 		$back = wp_get_referer() ?: admin_url( 'upload.php' );
-		wp_safe_redirect( add_query_arg( 'image_optim_regen', $added, $back ) );
+		wp_safe_redirect( add_query_arg( 'lighter_images_regen', $added, $back ) );
 		exit;
 	}
 }

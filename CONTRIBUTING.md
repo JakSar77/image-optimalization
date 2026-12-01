@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for your interest in improving Image Optimalization.
+Thanks for your interest in improving Lighter Images.
 
 ## Reporting bugs
 
@@ -32,12 +32,12 @@ Open an issue describing the use case first — it's faster to agree on scope be
 4. Don't introduce new DB columns without a migration path in `Plugin::activate()` and `dbDelta()`.
 5. If you touch the queue, think about concurrency — `claim_next()` must stay atomic under N parallel workers.
 6. Update `CHANGELOG.md` and the corresponding `readme.txt` section.
-7. Bump the version in `image-optimalization.php`, `readme.txt` (`Stable tag`) and `dist/build-zip.ps1` if you're shipping a release.
+7. Bump the version in `lighter-images.php`, `readme.txt` (`Stable tag`) and `dist/build-zip.ps1` if you're shipping a release.
 
 ## Local development
 
-- Clone into `wp-content/plugins/image-optimalization/` of a local WordPress install.
-- Activate and run `wp image-optim stats` to confirm WP-CLI integration works.
+- Clone into `wp-content/plugins/lighter-images/` of a local WordPress install.
+- Activate and run `wp lighter-images stats` to confirm WP-CLI integration works.
 - For bulk testing: point the plugin at a folder of ~50 varied images (different sizes, transparency, large 10–20 MB originals).
 
 ### Building a release ZIP
@@ -46,12 +46,12 @@ Open an issue describing the use case first — it's faster to agree on scope be
 powershell -NoProfile -ExecutionPolicy Bypass -File dist\build-zip.ps1
 ```
 
-The script uses `.NET ZipArchive` directly (not `Compress-Archive`) because Windows PowerShell's default ZIP writer uses backslashes in entry paths, which some Linux unzip stacks refuse to treat as directory separators. Output goes to `dist/image-optimalization-<version>.zip`.
+The script uses `.NET ZipArchive` directly (not `Compress-Archive`) because Windows PowerShell's default ZIP writer uses backslashes in entry paths, which some Linux unzip stacks refuse to treat as directory separators. Output goes to `dist/lighter-images-<version>.zip`.
 
 ### Regenerating the POT file
 
 ```bash
-wp i18n make-pot . languages/image-optimalization.pot --slug=image-optimalization
+wp i18n make-pot . languages/lighter-images.pot --slug=lighter-images
 ```
 
 ## Commit messages

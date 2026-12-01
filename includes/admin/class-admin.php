@@ -3,23 +3,23 @@ declare( strict_types=1 );
 
 defined( 'ABSPATH' ) || exit;
 
-final class Image_Optim_Admin {
+final class Lighter_Images_Admin {
 
-	private const PAGE_SLUG = 'image-optimalization';
+	private const PAGE_SLUG = 'lighter-images';
 
 	private string $hook_suffix = '';
 
 	public function register(): void {
 		add_action( 'admin_menu', [ $this, 'menu' ] );
 		add_action( 'admin_enqueue_scripts', [ $this, 'enqueue' ] );
-		add_filter( 'plugin_action_links_' . IMAGE_OPTIM_BASENAME, [ $this, 'action_links' ] );
+		add_filter( 'plugin_action_links_' . LIGHTER_IMAGES_BASENAME, [ $this, 'action_links' ] );
 	}
 
 	public function menu(): void {
 		$this->hook_suffix = (string) add_submenu_page(
 			'upload.php',
-			__( 'Image Optimalization', 'image-optimalization' ),
-			__( 'Image Optimalization', 'image-optimalization' ),
+			__( 'Lighter Images', 'lighter-images' ),
+			__( 'Lighter Images', 'lighter-images' ),
 			'manage_options',
 			self::PAGE_SLUG,
 			[ $this, 'render_page' ]
@@ -31,63 +31,100 @@ final class Image_Optim_Admin {
 	 * @return array<string,string>
 	 */
 	public function action_links( array $links ): array {
-		$settings = '<a href="' . esc_url( admin_url( 'upload.php?page=' . self::PAGE_SLUG ) ) . '">' . esc_html__( 'Settings', 'image-optimalization' ) . '</a>';
+		$settings = '<a href="' . esc_url( admin_url( 'upload.php?page=' . self::PAGE_SLUG ) ) . '">' . esc_html__( 'Settings', 'lighter-images' ) . '</a>';
 		array_unshift( $links, $settings );
 		return $links;
 	}
 
 	public function enqueue( string $hook ): void {
+		// The column of the Media Library list.
+		if ( 'upload.php' === $hook ) {
+			wp_enqueue_style( 'lighter-images-media', LIGHTER_IMAGES_URL . 'assets/media-library.css', [], LIGHTER_IMAGES_VERSION );
+			return;
+		}
+
 		if ( $hook !== $this->hook_suffix ) {
 			return;
 		}
 		wp_enqueue_style(
-			'image-optim-jstree',
-			IMAGE_OPTIM_URL . 'assets/jstree/themes/default/style.min.css',
+			'lighter-images-jstree',
+			LIGHTER_IMAGES_URL . 'assets/jstree/themes/default/style.min.css',
 			[],
 			'3.3.17'
 		);
 		wp_enqueue_style(
-			'image-optim-admin',
-			IMAGE_OPTIM_URL . 'assets/admin.css',
-			[ 'image-optim-jstree' ],
-			IMAGE_OPTIM_VERSION
+			'lighter-images-admin',
+			LIGHTER_IMAGES_URL . 'assets/admin.css',
+			[ 'lighter-images-jstree' ],
+			LIGHTER_IMAGES_VERSION
 		);
 		wp_enqueue_script(
-			'image-optim-jstree',
-			IMAGE_OPTIM_URL . 'assets/jstree/jstree.min.js',
+			'lighter-images-jstree',
+			LIGHTER_IMAGES_URL . 'assets/jstree/jstree.min.js',
 			[ 'jquery' ],
 			'3.3.17',
 			true
 		);
 		wp_enqueue_script(
-			'image-optim-admin',
-			IMAGE_OPTIM_URL . 'assets/admin.js',
-			[ 'jquery', 'image-optim-jstree' ],
-			IMAGE_OPTIM_VERSION,
+			'lighter-images-admin',
+			LIGHTER_IMAGES_URL . 'assets/admin.js',
+			[ 'jquery', 'lighter-images-jstree' ],
+			LIGHTER_IMAGES_VERSION,
 			true
 		);
-		wp_localize_script( 'image-optim-admin', 'ImageOptim', [
+		wp_localize_script( 'lighter-images-admin', 'LighterImages', [
 			'ajaxUrl' => admin_url( 'admin-ajax.php' ),
-			'nonce'   => wp_create_nonce( Image_Optim_Ajax_Worker::NONCE ),
+			'nonce'   => wp_create_nonce( Lighter_Images_Ajax_Worker::NONCE ),
 			'strings' => [
-				'starting'        => __( 'Starting…', 'image-optimalization' ),
-				'idle'            => __( 'Queue is empty. Done.', 'image-optimalization' ),
-				'working'         => __( 'Working…', 'image-optimalization' ),
-				'stopped'         => __( 'Stopped.', 'image-optimalization' ),
-				'error'           => __( 'Error: ', 'image-optimalization' ),
-				'confirmReset'    => __( 'This will empty the queue. Continue?', 'image-optimalization' ),
-				'noFoldersPicked' => __( 'Pick at least one folder in the tree.', 'image-optimalization' ),
-				'scanning'        => __( 'Scanning folders…', 'image-optimalization' ),
-				'scannedTpl'      => __( 'Scanned %1$d files, enqueued %2$d images.', 'image-optimalization' ),
-				'enqueuedTpl'     => __( 'Enqueued %d items.', 'image-optimalization' ),
-				'nothingNew'      => __( 'Nothing new to enqueue.', 'image-optimalization' ),
-				'etaSeconds'      => __( '%s left', 'image-optimalization' ),
-				'queueReady'      => __( 'Queue ready — press "Start converting".', 'image-optimalization' ),
-				'allCaughtUp'     => __( 'All caught up. No pending items.', 'image-optimalization' ),
-				'copied'          => __( '✓ Copied', 'image-optimalization' ),
-				'copyHint'        => __( 'Press Ctrl+C', 'image-optimalization' ),
+				'starting'        => __( 'Starting…', 'lighter-images' ),
+				'idle'            => __( 'Queue is empty. Done.', 'lighter-images' ),
+				'working'         => __( 'Working…', 'lighter-images' ),
+				'background'      => __( 'Working in the background…', 'lighter-images' ),
+				'stopping'        => __( 'Stopping…', 'lighter-images' ),
+				'stopped'         => __( 'Stopped.', 'lighter-images' ),
+				'expired'         => __( 'This page has expired. Please reload it.', 'lighter-images' ),
+				'unknownError'    => __( 'unknown error', 'lighter-images' ),
+				'runDone'         => __( '— done —', 'lighter-images' ),
+				// The labels in front of the lines of the log.
+				'kinds'           => [
+					'info' => __( 'Info', 'lighter-images' ),
+					'ok'   => __( 'OK', 'lighter-images' ),
+					'skip' => __( 'Skipped', 'lighter-images' ),
+					'fail' => __( 'Failed', 'lighter-images' ),
+				],
+				'error'           => __( 'Error: ', 'lighter-images' ),
+				'confirmReset'    => __( 'This will empty the queue. Continue?', 'lighter-images' ),
+				'noFoldersPicked' => __( 'Pick at least one folder in the tree.', 'lighter-images' ),
+				'scanning'        => __( 'Scanning folders…', 'lighter-images' ),
+				/* translators: 1: number of files looked at, 2: number of images added to the queue */
+				'scannedTpl'      => __( 'Scanned %1$d files, enqueued %2$d images.', 'lighter-images' ),
+				/* translators: %d: number of images added to the queue */
+				'enqueuedTpl'     => __( 'Enqueued %d items.', 'lighter-images' ),
+				'nothingNew'      => __( 'Nothing new to enqueue.', 'lighter-images' ),
+				/* translators: %s: time that is left, for example "3 min" */
+				'etaSeconds'      => __( '%s left', 'lighter-images' ),
+				'queueReady'      => __( 'Queue ready — press "Start converting".', 'lighter-images' ),
+				'allCaughtUp'     => __( 'All caught up. No pending items.', 'lighter-images' ),
+				'copied'          => __( '✓ Copied', 'lighter-images' ),
+				'copyHint'        => __( 'Press Ctrl+C', 'lighter-images' ),
 			],
 		] );
+	}
+
+	/**
+	 * With plain permalinks WordPress writes nothing between its markers in .htaccess, and so neither our rules.
+	 */
+	private function render_permalink_notice(): void {
+		if ( 'rewrite' !== Lighter_Images_Settings::get( 'serve_method' ) || '' !== (string) get_option( 'permalink_structure' ) ) {
+			return;
+		}
+
+		printf(
+			'<div class="notice notice-warning inline"><p>%s <a href="%s">%s</a></p></div>',
+			esc_html__( 'Visitors still get the original images: with plain permalinks, WordPress writes no rules to .htaccess.', 'lighter-images' ),
+			esc_url( admin_url( 'options-permalink.php' ) ),
+			esc_html__( 'Choose another permalink structure', 'lighter-images' )
+		);
 	}
 
 	public function render_page(): void {
@@ -100,35 +137,44 @@ final class Image_Optim_Admin {
 			$tab = 'general';
 		}
 
-		if ( $tab === 'general' && isset( $_POST['image_optim_general_submit'] ) ) {
-			check_admin_referer( 'image_optim_general' );
-			Image_Optim_Settings::save( $_POST );
-			Image_Optim_Server_Config::flush();
-			echo '<div class="notice notice-success is-dismissible"><p>' . esc_html__( 'Settings saved.', 'image-optimalization' ) . '</p></div>';
+		if ( $tab === 'general' && isset( $_POST['lighter_images_general_submit'] ) ) {
+			check_admin_referer( 'lighter_images_general' );
+
+			// Only the fields of the form. Lighter_Images_Settings::sanitize() checks each of them against what it may be.
+			$input = [];
+			foreach ( array_keys( Lighter_Images_Settings::defaults() ) as $key ) {
+				if ( isset( $_POST[ $key ] ) ) {
+					$input[ $key ] = map_deep( wp_unslash( $_POST[ $key ] ), 'sanitize_text_field' );
+				}
+			}
+			Lighter_Images_Settings::save( $input );
+			Lighter_Images_Server_Config::flush();
+			echo '<div class="notice notice-success is-dismissible"><p>' . esc_html__( 'Settings saved.', 'lighter-images' ) . '</p></div>';
 		}
 
-		echo '<div class="wrap image-optim-wrap">';
+		echo '<div class="wrap lighter-images-wrap">';
 		$this->render_hero();
+		$this->render_permalink_notice();
 		$this->render_dashbar();
 		$this->render_tabs( $tab );
 
 		switch ( $tab ) {
 			case 'bulk':
-				require IMAGE_OPTIM_DIR . 'includes/admin/class-tab-bulk.php';
-				( new Image_Optim_Tab_Bulk() )->render();
+				require LIGHTER_IMAGES_DIR . 'includes/admin/class-tab-bulk.php';
+				( new Lighter_Images_Tab_Bulk() )->render();
 				break;
 			case 'queue':
-				require IMAGE_OPTIM_DIR . 'includes/admin/class-tab-queue.php';
-				( new Image_Optim_Tab_Queue() )->render();
+				require LIGHTER_IMAGES_DIR . 'includes/admin/class-tab-queue.php';
+				( new Lighter_Images_Tab_Queue() )->render();
 				break;
 			case 'tools':
-				require IMAGE_OPTIM_DIR . 'includes/admin/class-tab-tools.php';
-				( new Image_Optim_Tab_Tools() )->render();
+				require LIGHTER_IMAGES_DIR . 'includes/admin/class-tab-tools.php';
+				( new Lighter_Images_Tab_Tools() )->render();
 				break;
 			case 'general':
 			default:
-				require IMAGE_OPTIM_DIR . 'includes/admin/class-tab-general.php';
-				( new Image_Optim_Tab_General() )->render();
+				require LIGHTER_IMAGES_DIR . 'includes/admin/class-tab-general.php';
+				( new Lighter_Images_Tab_General() )->render();
 		}
 
 		echo '</div>';
@@ -138,9 +184,9 @@ final class Image_Optim_Admin {
 	 * Gradient hero header with plugin logo, title, tagline and primary CTA.
 	 */
 	private function render_hero(): void {
-		$icon_url = IMAGE_OPTIM_URL . 'assets/icon.svg';
+		$icon_url = LIGHTER_IMAGES_URL . 'assets/icon.svg';
 		$bulk     = admin_url( 'upload.php?page=' . self::PAGE_SLUG . '&tab=bulk' );
-		$stats    = Image_Optim_Queue::stats();
+		$stats    = Lighter_Images_Queue::stats();
 		$pending  = (int) $stats['pending'];
 		?>
 		<div class="io-hero">
@@ -149,11 +195,11 @@ final class Image_Optim_Admin {
 			</div>
 			<div class="io-hero__text">
 				<div class="io-hero__titlebar">
-					<h1 class="io-hero__title"><?php esc_html_e( 'Image Optimalization', 'image-optimalization' ); ?></h1>
-					<span class="io-hero__version">v<?php echo esc_html( IMAGE_OPTIM_VERSION ); ?></span>
+					<h1 class="io-hero__title"><?php esc_html_e( 'Lighter Images', 'lighter-images' ); ?></h1>
+					<span class="io-hero__version">v<?php echo esc_html( LIGHTER_IMAGES_VERSION ); ?></span>
 				</div>
 				<p class="io-hero__tagline">
-					<?php esc_html_e( 'Convert JPG / PNG / GIF to WebP and AVIF. Stable on large files, no cloud, no API keys.', 'image-optimalization' ); ?>
+					<?php esc_html_e( 'Convert JPG / PNG / GIF to WebP and AVIF. Stable on large files, no cloud, no API keys.', 'lighter-images' ); ?>
 				</p>
 			</div>
 			<div class="io-hero__cta">
@@ -161,9 +207,12 @@ final class Image_Optim_Admin {
 					<span class="dashicons dashicons-controls-play" aria-hidden="true"></span>
 					<span>
 						<?php if ( $pending > 0 ) : ?>
-							<?php printf( esc_html__( 'Convert %s pending', 'image-optimalization' ), '<strong>' . esc_html( number_format_i18n( $pending ) ) . '</strong>' ); ?>
+							<?php
+							/* translators: %s: number of images waiting in the queue */
+							printf( esc_html__( 'Convert %s pending', 'lighter-images' ), '<strong>' . esc_html( number_format_i18n( $pending ) ) . '</strong>' );
+							?>
 						<?php else : ?>
-							<?php esc_html_e( 'Bulk Convert', 'image-optimalization' ); ?>
+							<?php esc_html_e( 'Bulk Convert', 'lighter-images' ); ?>
 						<?php endif; ?>
 					</span>
 				</a>
@@ -176,36 +225,36 @@ final class Image_Optim_Admin {
 	 * Always-visible stats bar. Numbers update live via JS polling.
 	 */
 	private function render_dashbar(): void {
-		$stats   = Image_Optim_Queue::stats();
-		$savings = size_format( Image_Optim_Queue::total_savings() ) ?: '0 B';
+		$stats   = Lighter_Images_Queue::stats();
+		$savings = size_format( Lighter_Images_Queue::total_savings() ) ?: '0 B';
 		$pending = (int) $stats['pending'];
 		?>
 		<div class="io-dashbar" data-io-dashbar>
 			<div class="io-dashbar__cell is-savings">
 				<span class="io-dashbar__icon dashicons dashicons-database-view" aria-hidden="true"></span>
 				<span class="io-dashbar__body">
-					<span class="io-dashbar__label"><?php esc_html_e( 'Saved', 'image-optimalization' ); ?></span>
+					<span class="io-dashbar__label"><?php esc_html_e( 'Saved', 'lighter-images' ); ?></span>
 					<span class="io-dashbar__value" data-stat="savings"><?php echo esc_html( $savings ); ?></span>
 				</span>
 			</div>
 			<div class="io-dashbar__cell is-done">
 				<span class="io-dashbar__icon dashicons dashicons-yes-alt" aria-hidden="true"></span>
 				<span class="io-dashbar__body">
-					<span class="io-dashbar__label"><?php esc_html_e( 'Done', 'image-optimalization' ); ?></span>
+					<span class="io-dashbar__label"><?php esc_html_e( 'Done', 'lighter-images' ); ?></span>
 					<span class="io-dashbar__value" data-stat="done"><?php echo esc_html( number_format_i18n( (int) $stats['done'] ) ); ?></span>
 				</span>
 			</div>
 			<div class="io-dashbar__cell is-pending">
 				<span class="io-dashbar__icon dashicons dashicons-clock" aria-hidden="true"></span>
 				<span class="io-dashbar__body">
-					<span class="io-dashbar__label"><?php esc_html_e( 'Pending', 'image-optimalization' ); ?></span>
+					<span class="io-dashbar__label"><?php esc_html_e( 'Pending', 'lighter-images' ); ?></span>
 					<span class="io-dashbar__value" data-stat="pending"><?php echo esc_html( number_format_i18n( $pending ) ); ?></span>
 				</span>
 			</div>
 			<div class="io-dashbar__cell is-processing">
 				<span class="io-dashbar__icon dashicons dashicons-update" aria-hidden="true"></span>
 				<span class="io-dashbar__body">
-					<span class="io-dashbar__label"><?php esc_html_e( 'Processing', 'image-optimalization' ); ?></span>
+					<span class="io-dashbar__label"><?php esc_html_e( 'Processing', 'lighter-images' ); ?></span>
 					<span class="io-dashbar__value">
 						<span class="io-pulse-dot" data-processing-dot style="display:none"></span><span data-stat="processing"><?php echo esc_html( number_format_i18n( (int) $stats['processing'] ) ); ?></span>
 					</span>
@@ -214,14 +263,14 @@ final class Image_Optim_Admin {
 			<div class="io-dashbar__cell is-skipped">
 				<span class="io-dashbar__icon dashicons dashicons-controls-skipforward" aria-hidden="true"></span>
 				<span class="io-dashbar__body">
-					<span class="io-dashbar__label"><?php esc_html_e( 'Skipped', 'image-optimalization' ); ?></span>
+					<span class="io-dashbar__label"><?php esc_html_e( 'Skipped', 'lighter-images' ); ?></span>
 					<span class="io-dashbar__value" data-stat="skipped"><?php echo esc_html( number_format_i18n( (int) $stats['skipped'] ) ); ?></span>
 				</span>
 			</div>
 			<div class="io-dashbar__cell is-failed">
 				<span class="io-dashbar__icon dashicons dashicons-warning" aria-hidden="true"></span>
 				<span class="io-dashbar__body">
-					<span class="io-dashbar__label"><?php esc_html_e( 'Failed', 'image-optimalization' ); ?></span>
+					<span class="io-dashbar__label"><?php esc_html_e( 'Failed', 'lighter-images' ); ?></span>
 					<span class="io-dashbar__value" data-stat="failed"><?php echo esc_html( number_format_i18n( (int) $stats['failed'] ) ); ?></span>
 				</span>
 			</div>
@@ -231,10 +280,10 @@ final class Image_Optim_Admin {
 
 	private function render_tabs( string $current ): void {
 		$tabs = [
-			'general' => [ __( 'Settings', 'image-optimalization' ),    'admin-settings' ],
-			'bulk'    => [ __( 'Bulk Convert', 'image-optimalization' ), 'images-alt2' ],
-			'queue'   => [ __( 'Queue', 'image-optimalization' ),        'list-view' ],
-			'tools'   => [ __( 'Tools', 'image-optimalization' ),        'admin-tools' ],
+			'general' => [ __( 'Settings', 'lighter-images' ),    'admin-settings' ],
+			'bulk'    => [ __( 'Bulk Convert', 'lighter-images' ), 'images-alt2' ],
+			'queue'   => [ __( 'Queue', 'lighter-images' ),        'list-view' ],
+			'tools'   => [ __( 'Tools', 'lighter-images' ),        'admin-tools' ],
 		];
 		echo '<h2 class="nav-tab-wrapper io-tabs">';
 		foreach ( $tabs as $slug => $meta ) {
@@ -253,9 +302,9 @@ final class Image_Optim_Admin {
 	}
 
 	/**
-	 * Small helper for emitting a ℹ tooltip next to a setting label.
+	 * Prints a small ℹ tooltip next to a setting label.
 	 */
-	public static function hint( string $text ): string {
-		return '<span class="io-hint" tabindex="0" data-tip="' . esc_attr( $text ) . '">i</span>';
+	public static function print_hint( string $text ): void {
+		printf( '<span class="io-hint" tabindex="0" data-tip="%s">i</span>', esc_attr( $text ) );
 	}
 }

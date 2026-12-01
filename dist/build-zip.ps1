@@ -9,16 +9,16 @@ Add-Type -AssemblyName System.IO.Compression
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 
 $root    = Split-Path -Parent $PSScriptRoot
-$version = '1.3.3'
-$zipPath = Join-Path $PSScriptRoot "image-optimalization-$version.zip"
-$pluginFolder = 'image-optimalization'
+$version = '2.0.0'
+$zipPath = Join-Path $PSScriptRoot "lighter-images-$version.zip"
+$pluginFolder = 'lighter-images'
 
 $include = @(
-    'image-optimalization.php',
+    'lighter-images.php',
     'uninstall.php',
     'readme.txt',
     'LICENSE',
-    'NOTICE.md',
+    'NOTICE.txt',
     'assets',
     'includes',
     'languages'

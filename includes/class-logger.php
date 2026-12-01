@@ -3,11 +3,13 @@ declare( strict_types=1 );
 
 defined( 'ABSPATH' ) || exit;
 
-final class Image_Optim_Logger {
+// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- The log is a table of its own, core has no functions for it.
+
+final class Lighter_Images_Logger {
 
 	public static function table(): string {
 		global $wpdb;
-		return $wpdb->prefix . 'image_optim_log';
+		return $wpdb->prefix . 'lighter_images_log';
 	}
 
 	public static function create_table(): void {
@@ -31,7 +33,7 @@ final class Image_Optim_Logger {
 	}
 
 	public static function log( string $level, string $message, string $source = '', string $format = '' ): void {
-		if ( ! Image_Optim_Settings::get( 'log_enabled' ) ) {
+		if ( ! Lighter_Images_Settings::get( 'log_enabled' ) ) {
 			return;
 		}
 		global $wpdb;
@@ -62,17 +64,16 @@ final class Image_Optim_Logger {
 	 */
 	private static function rotate(): void {
 		global $wpdb;
-		$max   = (int) Image_Optim_Settings::get( 'log_max_rows' );
+		$max   = (int) Lighter_Images_Settings::get( 'log_max_rows' );
 		if ( $max < 10 ) {
 			return;
 		}
-		$table = self::table();
-		$count = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$table}" );
+		$count = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->prefix}lighter_images_log" );
 		if ( $count <= $max ) {
 			return;
 		}
 		$delete = $count - $max;
-		$wpdb->query( $wpdb->prepare( "DELETE FROM {$table} ORDER BY id ASC LIMIT %d", $delete ) );
+		$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->prefix}lighter_images_log ORDER BY id ASC LIMIT %d", $delete ) );
 	}
 
 	/**
@@ -80,13 +81,12 @@ final class Image_Optim_Logger {
 	 */
 	public static function recent( int $limit = 100 ): array {
 		global $wpdb;
-		$table = self::table();
-		$rows  = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$table} ORDER BY id DESC LIMIT %d", $limit ), ARRAY_A );
+		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$wpdb->prefix}lighter_images_log ORDER BY id DESC LIMIT %d", $limit ), ARRAY_A );
 		return is_array( $rows ) ? $rows : [];
 	}
 
 	public static function clear(): void {
 		global $wpdb;
-		$wpdb->query( 'TRUNCATE TABLE ' . self::table() );
+		$wpdb->query( "TRUNCATE TABLE {$wpdb->prefix}lighter_images_log" );
 	}
 }

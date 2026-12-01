@@ -3,11 +3,11 @@ declare( strict_types=1 );
 
 defined( 'ABSPATH' ) || exit;
 
-final class Image_Optim_Plugin {
+final class Lighter_Images_Plugin {
 
-	private const OPTION_ACTIVE = 'image_optim_active';
+	private const OPTION_ACTIVE = 'lighter_images_active';
 
-	private const OPTION_DB_VERSION = 'image_optim_db_version';
+	private const OPTION_DB_VERSION = 'lighter_images_db_version';
 
 	private static ?self $instance = null;
 
@@ -25,7 +25,14 @@ final class Image_Optim_Plugin {
 	 * Runs on plugins_loaded.
 	 */
 	public function boot(): void {
-		self::load_text_domain();
+		// The same plugin under its former name. Running together, each would delete the converted files of the other
+		// when it deletes an original. Only the rules stay, so that a flush of .htaccess in the meantime keeps them.
+		if ( defined( 'IMAGE_OPTIM_VERSION' ) ) {
+			Lighter_Images_Server_Config::register();
+			add_action( 'admin_notices', [ self::class, 'notice_former_name' ] );
+			return;
+		}
+
 		$this->register_common();
 
 		if ( is_admin() ) {
@@ -40,14 +47,20 @@ final class Image_Optim_Plugin {
 		self::load_admin_functions();
 
 		// The cached probe can be older than the last change of the PHP extensions.
-		Image_Optim_Preflight::capabilities( true );
+		Lighter_Images_Preflight::capabilities( true );
 
 		if ( ! self::can_convert() ) {
-			self::refuse_activation();
+			self::refuse_activation( __( 'The plugin cannot be activated: this server needs GD or Imagick with WebP or AVIF support.', 'lighter-images' ) );
 			return;
 		}
 
 		self::install();
+
+		// Without its queue the plugin would convert nothing and never say why.
+		if ( ! Lighter_Images_Queue::exists() ) {
+			self::refuse_activation( __( 'The plugin cannot be activated: the database did not create its table.', 'lighter-images' ) );
+			return;
+		}
 		self::set_active( true );
 		self::write_rules();
 	}
@@ -60,26 +73,25 @@ final class Image_Optim_Plugin {
 
 		// The flag goes first: with it off, the rules written below come out empty.
 		self::set_active( false );
-		self::remove_scheduled_events();
-		Image_Optim_Server_Config::flush();
-	}
-
-	private static function load_text_domain(): void {
-		load_plugin_textdomain( 'image-optimalization', false, dirname( IMAGE_OPTIM_BASENAME ) . '/languages' );
+		Lighter_Images_Background::unschedule();
+		wp_unschedule_hook( Lighter_Images_Temp_File::SWEEP_HOOK );
+		Lighter_Images_Server_Config::flush();
 	}
 
 	private function register_common(): void {
-		Image_Optim_Server_Config::register();
-		Image_Optim_Variants::register();
-		Image_Optim_Attachment_Guard::register();
-		Image_Optim_Upload_Hook::register();
-		Image_Optim_CLI::register();
+		Lighter_Images_Server_Config::register();
+		Lighter_Images_Variants::register();
+		Lighter_Images_Attachment_Guard::register();
+		Lighter_Images_Upload_Hook::register();
+		Lighter_Images_Background::register();
+		Lighter_Images_Temp_File::register();
+		Lighter_Images_CLI::register();
 	}
 
 	private function register_admin(): void {
-		( new Image_Optim_Admin() )->register();
-		Image_Optim_Ajax_Worker::register();
-		Image_Optim_Media_Library::register();
+		( new Lighter_Images_Admin() )->register();
+		Lighter_Images_Ajax_Worker::register();
+		Lighter_Images_Media_Library::register();
 	}
 
 	/**
@@ -91,28 +103,36 @@ final class Image_Optim_Plugin {
 	}
 
 	private static function can_convert(): bool {
-		return Image_Optim_Preflight::can_produce( 'webp' ) || Image_Optim_Preflight::can_produce( 'avif' );
+		return Lighter_Images_Preflight::can_produce( 'webp' ) || Lighter_Images_Preflight::can_produce( 'avif' );
 	}
 
-	private static function refuse_activation(): void {
+	private static function refuse_activation( string $message ): void {
 		// Silently, because nothing has been set up that the deactivation hook would have to undo.
-		deactivate_plugins( IMAGE_OPTIM_BASENAME, true );
-
-		// boot() has not run in this request, so the message would stay untranslated.
-		self::load_text_domain();
+		deactivate_plugins( LIGHTER_IMAGES_BASENAME, true );
 
 		wp_die(
-			esc_html__( 'The plugin cannot be activated: this server needs GD or Imagick with WebP or AVIF support.', 'image-optimalization' ),
-			esc_html__( 'Activation failed', 'image-optimalization' ),
+			esc_html( $message ),
+			esc_html__( 'Activation failed', 'lighter-images' ),
 			[ 'back_link' => true ]
 		);
 	}
 
+	public static function notice_former_name(): void {
+		if ( ! current_user_can( 'activate_plugins' ) ) {
+			return;
+		}
+
+		printf(
+			'<div class="notice notice-warning"><p>%s</p></div>',
+			esc_html__( 'Lighter Images does nothing while Image Optimalization is active. It is the same plugin under its former name, and the two together could delete converted images. Deactivate Image Optimalization to let Lighter Images take over.', 'lighter-images' )
+		);
+	}
+
 	private static function install(): void {
-		Image_Optim_Queue::create_table();
-		Image_Optim_Logger::create_table();
-		Image_Optim_Settings::save_defaults_if_missing();
-		update_site_option( self::OPTION_DB_VERSION, IMAGE_OPTIM_DB_VERSION );
+		Lighter_Images_Queue::create_table();
+		Lighter_Images_Logger::create_table();
+		Lighter_Images_Settings::save_defaults_if_missing();
+		update_site_option( self::OPTION_DB_VERSION, LIGHTER_IMAGES_DB_VERSION );
 	}
 
 	private static function set_active( bool $active ): void {
@@ -121,12 +141,7 @@ final class Image_Optim_Plugin {
 
 	private static function write_rules(): void {
 		// plugins_loaded is over by now, so boot() did not add the filter that supplies the rules.
-		Image_Optim_Server_Config::register();
-		Image_Optim_Server_Config::flush();
-	}
-
-	private static function remove_scheduled_events(): void {
-		// wp_clear_scheduled_hook() would miss the events that were scheduled with arguments.
-		wp_unschedule_hook( Image_Optim_Upload_Hook::CRON_HOOK );
+		Lighter_Images_Server_Config::register();
+		Lighter_Images_Server_Config::flush();
 	}
 }

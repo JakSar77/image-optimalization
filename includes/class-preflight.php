@@ -6,11 +6,12 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Two jobs:
  *  1. Server capability probe (GD/Imagick, WebP/AVIF support) — runs on activation, result cached.
- *  2. Per-image check — estimate decoded memory before touching the file, so big images don't crash PHP.
+ *  2. Per-image check — estimate decoded memory before touching the file, so big images don't crash PHP, and leave
+ *     alone what a copy could not look like.
  */
-final class Image_Optim_Preflight {
+final class Lighter_Images_Preflight {
 
-	private const CAPS_OPTION = 'image_optim_capabilities';
+	private const CAPS_OPTION = 'lighter_images_capabilities';
 
 	/**
 	 * @return array<string,mixed>
@@ -75,27 +76,45 @@ final class Image_Optim_Preflight {
 	}
 
 	/**
-	 * @return array{ok:bool,reason:string,est_memory:int}
+	 * Refused is an image no copy could look like. The profile is the one a copy has to carry.
+	 *
+	 * @return array{ok:bool,reason:string,est_memory:int,refused:bool,profile:string}
 	 */
 	public static function check_image( string $path ): array {
+		$verdict = [
+			'ok'         => false,
+			'reason'     => '',
+			'est_memory' => 0,
+			'refused'    => false,
+			'profile'    => '',
+		];
+
 		if ( ! is_file( $path ) ) {
-			return [ 'ok' => false, 'reason' => 'file not found', 'est_memory' => 0 ];
+			return array_merge( $verdict, [ 'reason' => 'file not found' ] );
+		}
+
+		$info    = @getimagesize( $path );
+		$profile = Lighter_Images_Color_Profile::of( $path );
+		$refusal = self::refusal( $path, is_array( $info ) ? $info : [], $profile );
+
+		// Comes first: whatever else there is to say about the image, a copy that looks different must not stay.
+		if ( '' !== $refusal ) {
+			return array_merge( $verdict, [ 'reason' => $refusal, 'refused' => true ] );
+		}
+
+		if ( ! Lighter_Images_Color_Profile::is_expendable( $profile ) ) {
+			$verdict['profile'] = $profile;
 		}
 
 		$size_mb      = filesize( $path ) / 1048576;
-		$max_source   = (int) Image_Optim_Settings::get( 'max_source_mb' );
-		$force_large  = (bool) Image_Optim_Settings::get( 'force_large' );
+		$max_source   = (int) Lighter_Images_Settings::get( 'max_source_mb' );
+		$force_large  = (bool) Lighter_Images_Settings::get( 'force_large' );
 		if ( ! $force_large && $size_mb > $max_source ) {
-			return [
-				'ok'         => false,
-				'reason'     => sprintf( 'source file is %.1f MB, limit is %d MB', $size_mb, $max_source ),
-				'est_memory' => 0,
-			];
+			return array_merge( $verdict, [ 'reason' => sprintf( 'source file is %.1f MB, limit is %d MB', $size_mb, $max_source ) ] );
 		}
 
-		$info = @getimagesize( $path );
 		if ( ! is_array( $info ) || empty( $info[0] ) || empty( $info[1] ) ) {
-			return [ 'ok' => false, 'reason' => 'could not read image dimensions', 'est_memory' => 0 ];
+			return array_merge( $verdict, [ 'reason' => 'could not read image dimensions' ] );
 		}
 
 		$width    = (int) $info[0];
@@ -106,24 +125,47 @@ final class Image_Optim_Preflight {
 		// Rule of thumb: decoded pixel buffer ≈ w * h * channels * (bits/8), then ~1.8× overhead for GD internals.
 		$est_bytes = (int) ( $width * $height * max( 1, $channels ) * max( 1, $bits / 8 ) * 1.8 );
 
+		$verdict['est_memory'] = $est_bytes;
+
 		$memory_limit = self::memory_limit_bytes();
 		if ( ! $force_large && $memory_limit > 0 ) {
 			$available = $memory_limit - memory_get_usage( true );
 			if ( $est_bytes > $available ) {
-				return [
-					'ok'         => false,
-					'reason'     => sprintf(
-						'estimated decode needs %.1f MB, only %.1f MB available (memory_limit %s)',
-						$est_bytes / 1048576,
-						max( 0, $available ) / 1048576,
-						size_format( $memory_limit )
-					),
-					'est_memory' => $est_bytes,
-				];
+				$verdict['reason'] = sprintf(
+					'estimated decode needs %.1f MB, only %.1f MB available (memory_limit %s)',
+					$est_bytes / 1048576,
+					max( 0, $available ) / 1048576,
+					size_format( $memory_limit )
+				);
+
+				return $verdict;
 			}
 		}
 
-		return [ 'ok' => true, 'reason' => '', 'est_memory' => $est_bytes ];
+		$verdict['ok'] = true;
+
+		return $verdict;
+	}
+
+	/**
+	 * Why no copy of the image could look like it, or an empty string.
+	 *
+	 * @param array<int|string,mixed> $info What getimagesize() says about it.
+	 */
+	private static function refusal( string $path, array $info, string $profile ): string {
+		if ( Lighter_Images_Animation::is_animated( $path ) ) {
+			return 'animated image, a copy would stand still';
+		}
+
+		if ( IMAGETYPE_JPEG === ( $info[2] ?? 0 ) && 4 === ( $info['channels'] ?? 0 ) ) {
+			return 'CMYK image, the colours of a copy would change';
+		}
+
+		if ( ! Lighter_Images_Color_Profile::is_expendable( $profile ) && ! Lighter_Images_Color_Profile::is_portable( $profile ) ) {
+			return 'the colour profile of this image does not fit into a copy, its colours would change';
+		}
+
+		return '';
 	}
 
 	/**
@@ -136,7 +178,7 @@ final class Image_Optim_Preflight {
 			if ( ! $img ) {
 				return false;
 			}
-			$tmp = wp_tempnam( 'image-optim-probe' );
+			$tmp = wp_tempnam( 'lighter-images-probe' );
 			$ok  = false;
 			try {
 				if ( $format === 'webp' ) {
@@ -152,7 +194,7 @@ final class Image_Optim_Preflight {
 			}
 			$size = is_file( $tmp ) ? (int) filesize( $tmp ) : 0;
 			if ( is_file( $tmp ) ) {
-				@unlink( $tmp );
+				wp_delete_file( $tmp );
 			}
 			return $ok && $size > 0;
 		} catch ( \Throwable $e ) {

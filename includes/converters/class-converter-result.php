@@ -3,7 +3,7 @@ declare( strict_types=1 );
 
 defined( 'ABSPATH' ) || exit;
 
-final class Image_Optim_Converter_Result {
+final class Lighter_Images_Converter_Result {
 
 	public bool $success;
 	public string $output_path;
@@ -11,6 +11,12 @@ final class Image_Optim_Converter_Result {
 	public int $size_after;
 	public ?string $error;
 	public ?string $skipped_reason;
+
+	/** No copy could look like the source, so one that an earlier version made must not stay either. */
+	public bool $refused = false;
+
+	/** Another attempt would end the same way. */
+	public bool $final = false;
 
 	public function __construct(
 		bool $success,
@@ -32,11 +38,21 @@ final class Image_Optim_Converter_Result {
 		return new self( true, $output_path, $size_before, $size_after );
 	}
 
-	public static function fail( string $error ): self {
-		return new self( false, '', 0, 0, $error );
+	public static function fail( string $error, bool $final = false ): self {
+		$result        = new self( false, '', 0, 0, $error );
+		$result->final = $final;
+
+		return $result;
 	}
 
 	public static function skipped( string $reason ): self {
 		return new self( false, '', 0, 0, null, $reason );
+	}
+
+	public static function refused( string $reason ): self {
+		$result          = self::skipped( $reason );
+		$result->refused = true;
+
+		return $result;
 	}
 }

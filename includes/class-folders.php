@@ -10,7 +10,7 @@ defined( 'ABSPATH' ) || exit;
  * the file system in one piece: it is walked name by name, and every step has to end in a directory inside the
  * root. Whatever a crafted path or a symbolic link points at, there is no step that leads out.
  */
-final class Image_Optim_Folders {
+final class Lighter_Images_Folders {
 
 	/**
 	 * Parts of a path that are not the name of a directory on any platform: nothing, "." and "..", whatever starts
@@ -33,7 +33,7 @@ final class Image_Optim_Folders {
 	 * The directory the picker must never leave.
 	 */
 	public static function root(): string {
-		$path = apply_filters( 'image_optim_abspath', ABSPATH );
+		$path = apply_filters( 'lighter_images_abspath', ABSPATH );
 
 		// realpath() takes an empty string for the current directory and throws on a NUL byte.
 		if ( ! is_string( $path ) || '' === $path || false !== strpos( $path, "\0" ) ) {
@@ -125,19 +125,12 @@ final class Image_Optim_Folders {
 	}
 
 	/**
-	 * Answers a request of the tree. Nonce and capability are the business of the AJAX handler that calls this.
+	 * Answers a request of the tree: the sub-folders of a folder, or of the root for "#". Nonce and capability are the
+	 * business of the AJAX handler that calls this.
 	 *
 	 * @return array<int, array{id: string, text: string, children: bool}>
 	 */
-	public static function tree_response(): array {
-		// Cleaning a path up would turn it into a different path; resolve() decides whether it is acceptable.
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
-		$folder = isset( $_REQUEST['folder'] ) ? wp_unslash( $_REQUEST['folder'] ) : '#';
-
-		if ( ! is_string( $folder ) ) {
-			return [];
-		}
-
+	public static function tree_response( string $folder ): array {
 		return self::children( '#' === $folder ? '' : $folder );
 	}
 
@@ -165,12 +158,13 @@ final class Image_Optim_Folders {
 	}
 
 	/**
-	 * Whether the browser can send an id back as it got it: JSON cannot carry bytes that are not UTF-8, and "#" is
-	 * what the tree calls the root.
+	 * Whether the browser can send an id back as it got it: JSON cannot carry bytes that are not UTF-8, "#" is what
+	 * the tree calls the root, and the AJAX handlers refuse an id that sanitizing changes. Such a folder, say one
+	 * with "<" or "%20" in its name, is still scanned as part of its parent.
 	 */
 	private static function survives_round_trip( string $id ): bool {
 		// phpcs:ignore WordPress.WP.AlternativeFunctions.json_encode_json_encode -- wp_json_encode() would alter the name instead of failing.
-		return '#' !== $id && false !== json_encode( $id );
+		return '#' !== $id && false !== json_encode( $id ) && sanitize_text_field( $id ) === $id;
 	}
 
 	/**

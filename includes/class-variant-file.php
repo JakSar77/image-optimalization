@@ -3,13 +3,15 @@ declare( strict_types=1 );
 
 defined( 'ABSPATH' ) || exit;
 
+// phpcs:disable WordPress.WP.AlternativeFunctions.file_system_operations_fopen, WordPress.WP.AlternativeFunctions.file_system_operations_fread, WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- Reads a few bytes of a local image, and WP_Filesystem can only read whole files.
+
 /**
  * Tells a complete WebP or AVIF file from one whose end is missing.
  *
  * Both formats state their length, so a few bytes show whether all of the file is there. That is no proof that it can
  * be decoded, but it catches what a killed conversion or a full disk leaves behind.
  */
-final class Image_Optim_Variant_File {
+final class Lighter_Images_Variant_File {
 
 	public static function is_complete( string $file, string $format ): bool {
 		clearstatcache( true, $file );
