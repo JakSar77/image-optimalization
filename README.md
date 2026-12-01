@@ -1,397 +1,397 @@
+<div align="center">
+
+<img src="dist/wp-assets/banner-1544x500.png" alt="Image Optimalization: JPG, PNG and GIF converted to WebP and AVIF" width="820">
+
 # Image Optimalization
 
-[![License: GPL v2](https://img.shields.io/badge/License-GPLv2-blue.svg)](https://www.gnu.org/licenses/gpl-2.0)
-![WordPress Tested](https://img.shields.io/badge/WordPress-5.5%2B-informational)
-![PHP](https://img.shields.io/badge/PHP-7.4%2B-777bb4)
+**WebP and AVIF for WordPress, made on your own server.**<br>
+No cloud, no account, no image limit, no Pro version.
 
-Free WordPress plugin that converts JPG, PNG and GIF images to **WebP** and **AVIF**, and serves the best variant to each visitor based on their browser's `Accept` header. Designed to be stable on big images, resumable under load, and safe in production.
+![WordPress 5.5 to 7.1](https://img.shields.io/badge/WordPress-5.5%20%E2%80%93%207.1-21759B?logo=wordpress&logoColor=white)
+![PHP 7.4 or newer](https://img.shields.io/badge/PHP-7.4%2B-777BB4?logo=php&logoColor=white)
+[![License: GPL v2 or later](https://img.shields.io/badge/license-GPL%20v2%20or%20later-1F2C5C)](LICENSE)
 
-- **No cloud, no API keys, no paid tier.**
-- **One image = one HTTP request** — bulk conversion is a polling loop, a crash on one file can't poison the rest.
-- **DB-backed queue** with explicit states (`pending` / `processing` / `done` / `skipped` / `failed`) and automatic retry.
-- **Preflight memory check** — a 16 MB PNG that would crash PHP is skipped with a clear reason, not silently OOM-killed.
-- **Original URLs never change.** `/foo.jpg` stays `/foo.jpg`; the server decides whether to serve the JPG, the `.webp` sibling or the `.avif` sibling.
+[**Download**](https://github.com/JakSar77/image-optimalization/releases/latest) ·
+[Quick start](#quick-start) ·
+[How it works](#how-it-works) ·
+[Nginx and Cloudflare](#serving-the-files) ·
+[WP-CLI](#wp-cli) ·
+[FAQ](#faq)
 
-> Author: [Jakub Šarm](https://jakubsarm.eu/)
-> License: GPL v2 or later
+</div>
 
----
+The plugin makes a WebP and an AVIF copy of your JPG, PNG and GIF images and lets Apache or Nginx send each visitor the best one their browser understands. Addresses do not change: `/photo.jpg` stays `/photo.jpg`, and nothing in your posts or theme is rewritten.
 
-## Table of contents
+![The same photo as JPG (295 kB), WebP (179 kB) and AVIF (96 kB)](docs/comparison.jpg)
 
-- [Features](#features)
-- [How it works](#how-it-works)
-- [Installation](#installation)
-- [Quick start](#quick-start)
-- [WP-CLI](#wp-cli)
-- [Serving method — Apache / Nginx / Cloudflare](#serving-method--apache--nginx--cloudflare)
-- [Architecture](#architecture)
-- [Hooks for developers](#hooks-for-developers)
-- [Troubleshooting](#troubleshooting)
-- [Development](#development)
-- [Inspiration](#inspiration)
-- [License](#license)
+<sub>A 1024×683 photo converted with the default settings, cropped for the comparison. The sizes are those of the whole photo. Photo: NASA.</sub>
 
----
+## Why you might like it
 
-## Features
+- **Your pictures stay at home.** GD or Imagick does the work on your server. The plugin makes no outgoing requests: no cloud, no API key, no telemetry.
+- **It handles the library you already have.** One click queues the whole Media Library with all generated sizes. A folder picker covers the rest of the site, and WP-CLI the really large libraries.
+- **You can stop and come back.** The queue lives in the database and knows the state of every file: pending, processing, done, skipped or failed.
+- **It looks before it leaps.** The plugin estimates how much memory an image needs before opening it. If it would not fit, the image is skipped and the queue says why.
+- **No half-written files.** Every copy is written to a temporary file and gets its name only when it is complete.
+- **No pointless copies.** A copy that is not smaller than the original is thrown away.
+- **Your originals are safe.** They are never modified. They are deleted only if you turn that on, and never when it would remove the last usable copy of an image.
 
-**Conversion**
-- JPG, JPEG, PNG (with transparency), GIF (first frame) → WebP and / or AVIF
-- GD and Imagick converters (auto-selected; Imagick preferred when available)
-- Zero-byte output detection — encoder failures never leave broken siblings on disk
-- Quality configurable per format (default WebP 82, AVIF 60)
-- Skip rule: if the converted file isn't smaller than the original, discard it
+## What it saves
 
-**Queue**
-- Custom DB table (`{prefix}_image_optim_queue`)
-- Atomic `claim_next()` with retry on race loss — supports true parallel workers
-- Stuck `processing` rows older than 10 minutes auto-reset (crashed-worker recovery)
-- 3 retry attempts before a row is marked `failed`
-- Explicit `enqueue()` re-queues existing done / skipped / failed rows
+Eighteen photos from the [NASA image library](https://images.nasa.gov/), uploaded to WordPress 7.1 and converted with the default settings (WebP 82, AVIF 60, Imagick). Average size of one photo:
 
-**Triggers**
-- On upload (new attachment → enqueued, processed in background)
-- Bulk Media Library scan (every attachment + all generated sizes)
-- Folder picker (jsTree) — convert any folder under the WordPress root
-- WP-CLI commands
+| Size in WordPress | JPG | WebP | AVIF |
+|---|--:|--:|--:|
+| `medium_large`, 768 px | 104 kB | 52 kB (−50 %) | **27 kB (−74 %)** |
+| `large`, 1024 px | 142 kB | 74 kB (−48 %) | **37 kB (−74 %)** |
+| `1536x1536` | 261 kB | 140 kB (−46 %) | **66 kB (−75 %)** |
+| `2048x2048` | 414 kB | 219 kB (−47 %) | **98 kB (−76 %)** |
+| `full`, 2560 px | 600 kB | 308 kB (−49 %) | **131 kB (−78 %)** |
 
-**Admin UI**
-- **Settings** — format selection, quality, engine, serving method, memory limits
-- **Bulk Convert** — Media Library + jsTree folder picker + live progress
-- **Queue** — filtered table of pending / processing / done / skipped / failed; retry, clear, reset
-- **Tools** — delete all generated `.webp`/`.avif`, copy Nginx snippet, error log
+Your pictures will differ. Among these, WebP at 1024 px saved from 27 to 90 % and AVIF from 59 to 97 %. Part of it is metadata, which WordPress keeps in its JPGs and the copies leave out: without it the averages at 1024 px would be 38 and 69 %. Converting the whole set, 252 copies, took about two minutes in the Bulk Convert tab on a desktop PC.
 
-**Serving**
-- Apache rewrite: automatic `.htaccess` management, AVIF preferred over WebP
-- Nginx: copy-paste snippet with the right `map` + `location` blocks
-- Debugging on Apache: `?no_avif` or `?no_webp` in the image URL skips that format, both together return the original
+## Is it for you?
 
-**Security & robustness**
-- `manage_options` capability + nonces on every admin endpoint
-- The folder picker walks a path name by name and never leaves the WordPress root
-- Converted files are written to a temporary file first; a full disk or a killed request never leaves half a file
-- The plugin never deletes the last usable copy of an image
-- Memory cleanup in `finally` (GD and Imagick)
-- Imagick streams to disk (`writeImage`), doesn't load the full blob into a PHP string
-- Single sites only, multisite networks are not supported yet
-
----
-
-## How it works
-
-1. Something enqueues a row: `(source_path, target_format)`. Sources: upload hook, Media Library scan, folder scan, CLI.
-2. A worker (AJAX or CLI or cron) atomically claims the next pending row (by priority, then by age).
-3. Preflight estimates memory cost (`width × height × channels × bit_depth / 8 × 1.8`). If the estimate exceeds the remaining memory limit the row is skipped with a reason, not processed.
-4. The selected converter (GD or Imagick) encodes the source to `<path>.<format>` next to the original.
-5. If the output is not smaller than the source, it's removed and the row is skipped (can be turned off). An output of zero bytes is a failure.
-6. Row status flips to `done` (with before/after sizes) or `failed` (up to 3 attempts).
-7. On the web, Apache/Nginx rewrite intercepts requests for `.jpg`, checks the visitor's `Accept` header, and serves the `.avif` sibling (preferred), the `.webp` sibling (fallback), or the original.
-
-The converted files are called `foo.jpg.webp` and `foo.jpg.avif` and live next to the original. Because the extension is appended, `foo.jpg` and `foo.png` never compete for the same name, and nothing in posts, themes or stylesheets has to be rewritten. These names are reserved: a `foo.jpg.webp` next to a `foo.jpg` is taken for its converted file, so uploads called like that get another name.
-
----
-
-## Installation
-
-### Option 1 — WordPress admin
-
-1. Download the latest `image-optimalization-X.Y.Z.zip` from [Releases](../../releases) (or build one with `dist/build-zip.ps1`).
-2. **Plugins → Add New → Upload Plugin** → pick the ZIP → **Install Now** → **Activate**.
-
-### Option 2 — FTP / SSH
-
-```bash
-cd wp-content/plugins
-git clone https://github.com/JakSar77/image-optimalization.git
-# or upload the folder contents
-```
-
-Then activate via the Plugins screen.
-
-### Requirements
-
-- WordPress **5.5+**
-- PHP **7.4+**
-- **GD** compiled with WebP (AVIF needs PHP 8.1+ with a working AOM/rav1e backend) **or** Imagick with WebP/AVIF delegates
-- Apache 2.4 with `mod_rewrite` (for automatic serving) — or Nginx with the provided snippet
-
-Check your server capabilities anytime in **Media → Image Optimalization → Settings** (the "Server capabilities" card). The list comes from a real encode probe that runs when the plugin is activated, so activate it again after changing the PHP extensions.
-
----
+| A good fit | Not a good fit |
+|---|---|
+| A library of JPGs and PNGs that is already on the server | Multisite networks, which are not supported yet |
+| Hosting where you can edit `.htaccess` or the Nginx configuration | Images served from another domain or from object storage, where your rules do not run |
+| Pictures that must not leave the server | Plans with very little CPU time: encoding AVIF is hard work, and here your server does it |
+| People who like WP-CLI | Shrinking or resizing the originals: this plugin only adds copies next to them |
 
 ## Quick start
 
-1. Activate the plugin.
-2. **Media → Image Optimalization → Settings** — check that WebP (and optionally AVIF) show as supported. Save any setting change.
-3. **Bulk Convert** tab:
-   - Click **Scan Media Library** to enqueue every image attachment + generated sizes.
-   - Optionally tick folders under **Or pick custom folders** and click **Scan selected folders**.
-   - Click **Start converting** and leave the tab open until it's done.
+1. Download the ZIP from the [latest release](https://github.com/JakSar77/image-optimalization/releases/latest), upload it in **Plugins → Add Plugin → Upload Plugin** and activate it.
+2. Open **Media → Image Optimalization**. The *Server capabilities* card shows which formats your server can really encode.
+3. Do you have animated GIFs? Untick **GIF** under *Convert extensions* and save. Only the first frame gets converted, so they would stop moving.
+4. In **Bulk Convert**, press **Scan Media Library**, then **Start converting**, and leave the tab open until it is done.
+5. On Nginx there is one more step: [paste the snippet](#nginx).
 
-For large libraries (thousands of images) use [WP-CLI](#wp-cli) instead — it's dramatically faster.
+From then on, new uploads are converted in the background. To check that it works, ask for an image the way a browser does:
 
----
+```bash
+curl -sI -H "Accept: image/avif,image/webp" https://example.com/wp-content/uploads/photo.jpg | grep -i content-type
+# content-type: image/avif
+```
+
+<details>
+<summary><b>Requirements</b></summary>
+
+- WordPress 5.5 or newer, a single site
+- PHP 7.4 or newer
+- Imagick with WebP and AVIF, or GD with WebP (AVIF in GD needs PHP 8.1 and a working AV1 encoder)
+- Apache 2.4 or OpenLiteSpeed with `.htaccess` enabled, or Nginx with access to its configuration
+
+The plugin tests the server when you activate it. After changing PHP extensions, deactivate it and activate it again.
+
+</details>
+
+## How it works
+
+### Converting
+
+```mermaid
+flowchart LR
+    U["Upload"] --> Q
+    M["Media Library scan"] --> Q
+    F["Folder picker"] --> Q
+    C["WP-CLI"] --> Q
+    Q[("Queue in the<br>database")] --> K{"Fits into<br>memory?"}
+    K -- no --> S["skipped,<br>with the reason"]
+    K -- yes --> E["Imagick or GD"]
+    E -- smaller --> D["done"]
+    E -- not smaller --> S
+    E -- error --> T["failed<br>after 3 attempts"]
+```
+
+The browser, WP-Cron and WP-CLI all work through the same queue. The browser converts one image per request, so there is no long request to time out.
+
+The copies are stored next to the image and their extension is appended to its name, so `photo.jpg` and `photo.png` never fight over one file:
+
+```text
+wp-content/uploads/2026/12/
+├── anhinga-1024x683.jpg          295 kB
+├── anhinga-1024x683.jpg.webp     179 kB
+└── anhinga-1024x683.jpg.avif      96 kB
+```
+
+### Serving
+
+```mermaid
+flowchart LR
+    B["Browser asks for<br>/photo.jpg"] --> A{"Accepts AVIF and<br>photo.jpg.avif exists?"}
+    A -- yes --> X["photo.jpg.avif"]
+    A -- no --> W{"Accepts WebP and<br>photo.jpg.webp exists?"}
+    W -- yes --> Y["photo.jpg.webp"]
+    W -- no --> Z["photo.jpg"]
+```
+
+The web server decides by the `Accept` header of the request. It works for background images in stylesheets too, and PHP is not involved at all.
+
+## Serving the files
+
+### Apache and LiteSpeed
+
+Nothing to do. On activation the plugin adds its rules to the part of `.htaccess` that WordPress manages. It updates them when you save the settings and removes them on deactivation. The site needs pretty permalinks and `AllowOverride All` (or at least `FileInfo`).
+
+OpenLiteSpeed reads the same rules. There, files with `%`, `?` or `#` in their names are served as the original.
+
+### Nginx
+
+Set **Settings → Serving → Method** to *None* and copy the snippet from the **Tools** tab. It has two parts: the `map` blocks belong in `http {}`, the `location` block in the `server {}` of your site. The list of extensions follows your settings, so copy it again after changing them.
+
+### Cloudflare and other caches
+
+One address now has three possible answers, and any cache in front of the site has to know that. Cloudflare ignores `Accept` by default and would give everybody whatever the first visitor got. There are two ways out, both available on the free plan:
+
+1. **Let it vary.** Cache Rules have a [Vary setting](https://developers.cloudflare.com/cache/how-to/cache-rules/settings/#vary). Match the images with `http.request.uri.path.extension in {"jpg" "jpeg" "png" "gif"}` and use this (shown as JSON for the API):
+
+   ```json
+   "vary": {
+     "default": { "action": "bypass" },
+     "headers": {
+       "accept": { "action": "normalize", "media_types": ["image/avif", "image/webp"] }
+     }
+   }
+   ```
+
+2. **Do not cache images there.** A cache rule with the same expression and *Bypass cache*.
+
+Purge the cache once afterwards. On Apache, the rules send `Vary: Accept` only with the converted files. Caches need it with the originals too, so add this to `.htaccess`, outside the WordPress block:
+
+```apache
+<IfModule mod_headers.c>
+    <FilesMatch "\.(jpe?g|png|gif)$">
+        Header merge Vary Accept
+    </FilesMatch>
+</IfModule>
+```
 
 ## WP-CLI
 
 ```bash
+wp image-optim enqueue_media --only-missing                         # the whole Media Library
+wp image-optim enqueue_folder wp-content/uploads --only-missing     # any folder of the site
+wp image-optim run                                                  # work until the queue is empty
 wp image-optim stats
-wp image-optim queue [--status=<s>] [--limit=<n>]
-wp image-optim enqueue_media [--only-missing]
-wp image-optim enqueue_folder <path> [--only-missing]
-wp image-optim run [--limit=<n>] [--stop-on-fail]
-wp image-optim convert <path> [--format=webp|avif|both]
-wp image-optim retry_failed
-wp image-optim clear_done
-wp image-optim reset
 ```
 
-**Drain the queue with parallel workers** (fastest):
+Several workers can share the queue. Six of them in the background, independent of your SSH session:
 
 ```bash
-# Enqueue everything in uploads/ that's missing a sibling
-wp image-optim enqueue_folder wp-content/uploads --only-missing
-
-# Run 6 parallel workers in the background; survives SSH disconnect
 nohup bash -c 'seq 6 | xargs -P 6 -I{} wp image-optim run' > /tmp/image-optim.log 2>&1 &
-disown
-
-# Watch progress
 watch -n 10 wp image-optim stats
 ```
 
-The queue's `claim_next()` is atomic under concurrent access — N parallel workers never claim the same row.
+One worker per processor core is plenty. If the time zone of the site is west of UTC, run only one for now, because several workers there can pick up each other's images.
 
----
+<details>
+<summary><b>All commands</b></summary>
 
-## Serving method — Apache / Nginx / Cloudflare
+| Command | What it does |
+|---|---|
+| `stats` | Counts by state and the bytes saved |
+| `queue [--status=<status>] [--limit=<n>]` | Lists the latest rows of the queue |
+| `enqueue_media [--only-missing]` | Queues the Media Library with all generated sizes |
+| `enqueue_folder <path> [--only-missing]` | Queues a folder including its subfolders |
+| `run [--limit=<n>] [--stop-on-fail]` | Converts until the queue is empty |
+| `convert <path> [--format=webp\|avif\|both]` | Queues one file with priority and converts it |
+| `retry_failed` | Puts failed rows back into the queue |
+| `clear_done` | Removes finished and skipped rows |
+| `reset` | Empties the queue |
 
-### Apache
+</details>
 
-On activation the plugin adds a block to the part of `.htaccess` that WordPress manages. For every request for a JPG, PNG or GIF it:
+## A look inside
 
-1. checks whether the browser accepts AVIF and `<file>.avif` exists, and if so answers with that file,
-2. otherwise does the same with WebP and `<file>.webp`,
-3. otherwise leaves the request alone.
+<table>
+<tr>
+<td width="50%" valign="top">
+<img src="dist/wp-assets/screenshot-2.png" alt="Bulk Convert tab with a running conversion">
+<p><b>Bulk Convert.</b> Scan, pick folders, watch it work.</p>
+</td>
+<td width="50%" valign="top">
+<img src="dist/wp-assets/screenshot-3.png" alt="Queue tab with converted files">
+<p><b>Queue.</b> Every file with its state, sizes and the reason if it was skipped.</p>
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<img src="dist/wp-assets/screenshot-1.png" alt="Settings tab">
+<p><b>Settings.</b> Formats, quality, engine, limits and what the server can do.</p>
+</td>
+<td width="50%" valign="top">
+<img src="dist/wp-assets/screenshot-4.png" alt="Tools tab with the Nginx snippet">
+<p><b>Tools.</b> Nginx snippet, clean-up of generated files, error log.</p>
+</td>
+</tr>
+</table>
 
-The address never changes, it is an internal rewrite with the right `Content-Type`. The block is rewritten whenever the settings are saved and removed on deactivation. Developers can change it with the `image_optim_htaccess` filter. WordPress writes `.htaccess` only when pretty permalinks are enabled.
+The edit screen of every image in the Media Library also shows its copies size by size, with a button to make them again.
 
-Needs `AllowOverride All` (or at least `FileInfo`) on the site's directory.
+<details>
+<summary><b>Settings and their defaults</b></summary>
 
-### Nginx
-
-Change **Serving method → None** in the Settings tab, then copy the snippet from **Tools** into your Nginx config. It has two parts: the `map` blocks belong into `http {}`, the `location` block into the `server {}` of the site. The list of extensions follows your settings, so copy it again after changing them.
-
-### Cloudflare (and other CDNs)
-
-Cloudflare's free plan caches images by URL only — it doesn't vary on `Accept` by default. So once CF has cached the JPG variant, it'll serve that to all browsers regardless of what Apache's rewrite would do.
-
-Two options:
-
-1. **Cache Rule with Accept in cache key** (cleanest): Dashboard → Caching → Cache Rules → Create rule.
-   - When: URI Path matches regex `\.(jpe?g|png|gif)$`
-   - Then: Cache Eligibility: Eligible; Cache Key: Custom; add `Accept` to request headers.
-
-2. **Bypass cache for images** (simpler, slightly slower): same rule, Cache Eligibility: Bypass cache.
-
-After enabling either, purge everything once so old JPG-only cache entries disappear.
-
----
-
-## Architecture
-
-```
-image-optimalization/
-├── image-optimalization.php        # bootstrap, hook registration, require_once chain
-├── uninstall.php                   # drops tables, deletes options
-├── readme.txt                      # WordPress.org readme
-├── includes/
-│   ├── class-plugin.php            # singleton orchestrator (activate/deactivate/boot)
-│   ├── class-settings.php          # get/set/sanitize with network-wide site_option
-│   ├── class-queue.php             # DB queue, atomic claim_next() with retry
-│   ├── class-logger.php            # rotating log table
-│   ├── class-preflight.php         # server caps probe + per-image memory estimate
-│   ├── class-server-config.php     # .htaccess rules + Nginx snippet generator
-│   ├── class-variants.php          # the one place that deletes originals and converted files
-│   ├── class-variant-file.php      # tells complete files from truncated ones
-│   ├── class-folders.php           # read-only view of the folders for the picker
-│   ├── class-conversion.php        # limits and size check shared by all workers
-│   ├── converters/
-│   │   ├── interface-converter.php
-│   │   ├── class-converter-result.php
-│   │   ├── class-temp-file.php            # write first, rename when complete
-│   │   ├── class-gd-converter.php
-│   │   └── class-imagick-converter.php    # writeImage (stream to disk), clear/destroy in finally
-│   ├── workers/
-│   │   └── class-ajax-worker.php          # one image per AJAX request
-│   ├── integrations/
-│   │   ├── class-upload-hook.php          # async enqueue on wp_update_attachment_metadata
-│   │   ├── class-attachment-guard.php     # attachments whose originals were deleted on purpose
-│   │   └── class-media-library.php        # row action + attachment edit field
-│   ├── cli/
-│   │   └── class-cli.php                  # wp image-optim *
-│   └── admin/
-│       ├── class-admin.php                # menu under Media + asset enqueue
-│       ├── class-tab-general.php
-│       ├── class-tab-bulk.php
-│       ├── class-tab-queue.php
-│       └── class-tab-tools.php
-├── assets/
-│   ├── admin.css
-│   ├── admin.js                    # bulk loop, folder picker, clipboard, etc.
-│   └── jstree/                     # jsTree 3.3.17 (MIT), unmodified
-└── languages/
-    └── image-optimalization.pot    # starter POT for translators
-```
-
-Design principles:
-
-- **Plain `require_once`**, no Composer, no autoloader, no DI container — keeps the plugin lightweight and easy to audit.
-- **Short-lived PHP processes** for bulk work — an AJAX request processes one image and a cron tick ends after about 25 seconds, so crashes don't accumulate. Only `wp image-optim run` works until the queue is empty, unless `--limit` is given.
-- **DB, not filesystem, for queue state** — survives worker death, supports concurrency.
-
----
-
-## Hooks for developers
-
-### Filters
-
-| Filter | Signature | Purpose |
+| Setting | Default | Meaning |
 |---|---|---|
-| `image_optim_abspath` | `(string $path)` | Directory the folder picker and the scan started from it may not leave (WordPress root by default). |
-| `image_optim_htaccess` | `(string $block)` | The Apache block before it is written to `.htaccess`. |
-| `image_optim_quality` | `(int $quality, string $format, string $path)` | Quality of a single conversion. |
+| Generate | WebP and AVIF | Formats to create |
+| WebP quality | 82 | 1 to 100 |
+| AVIF quality | 60 | 1 to 100, on a different scale than WebP |
+| Convert extensions | JPG, JPEG, PNG, GIF | What to convert and serve |
+| Engine | Auto | Imagick if it can write the format, otherwise GD |
+| Convert on upload | on | Queues new uploads and converts them in the background |
+| Skip if output is larger | on | Throws away copies that save nothing |
+| Max source size | 20 MB | Larger files are skipped |
+| Force convert anyway | off | Ignores the size limit and the memory check |
+| Serving method | Apache rewrite | *None* for Nginx |
+| Error log | on, 1000 rows | Errors and skipped files |
+| Delete originals | off | See [Good to know](#good-to-know) |
 
-### Actions
+</details>
 
-| Action | Signature | When |
+## Good to know
+
+- **Single sites only.** Multisite is not supported yet, please do not use the plugin there.
+- **Animated GIFs stop moving**, because only the first frame is converted. Untick GIF if you have any.
+- **Colour profiles are dropped.** Photos in sRGB look the same. Photos in Display P3 (most iPhones) or Adobe RGB come out a little paler, so convert them to sRGB before uploading if the colours matter.
+- **Closing the Bulk Convert tab pauses the run**, even though the screen says otherwise. Nothing is lost: open it again and press *Start converting*, or use `wp image-optim run`.
+- **Copies need space.** In the measurement above, WebP and AVIF together took another 74 % of the space of the JPGs they belong to.
+- **Very large uploads.** When WordPress scales an upload down to 2560 px, the plugin converts the scaled image and its sizes. The untouched upload stays as it is.
+- **Delete originals** works for images converted in the Bulk Convert tab, not for WP-Cron and WP-CLI. Make a backup before you turn it on.
+- **Reserved names.** A `photo.jpg.webp` next to a `photo.jpg` is taken for its copy, so an upload with such a name gets a different one.
+
+## For developers
+
+| Hook | Arguments | Purpose |
 |---|---|---|
-| `image_optim_before_convert` | `(string $path, string $format)` | Before a conversion started from the Bulk Convert tab. |
-| `image_optim_after_convert` | `(Image_Optim_Converter_Result $result, string $path, string $format)` | After it, successful or not. |
-
-Example — compress big photos a little harder than the rest:
+| `image_optim_quality` (filter) | `int $quality, string $format, string $path` | Quality of a single conversion |
+| `image_optim_htaccess` (filter) | `string $block` | The Apache rules before they are written |
+| `image_optim_abspath` (filter) | `string $path` | The directory the folder picker may not leave, by default the WordPress root |
+| `image_optim_before_convert` (action) | `string $path, string $format` | Before a conversion in the Bulk Convert tab |
+| `image_optim_after_convert` (action) | `Image_Optim_Converter_Result $result, string $path, string $format` | After it, successful or not |
 
 ```php
+// Compress big photos a little harder than the rest.
 add_filter( 'image_optim_quality', function ( int $quality, string $format, string $path ): int {
     return filesize( $path ) > 2 * MB_IN_BYTES ? $quality - 10 : $quality;
 }, 10, 3 );
 ```
 
-Example — offer only the content directory in the folder picker:
+<details>
+<summary><b>Files of the plugin</b></summary>
 
-```php
-add_filter( 'image_optim_abspath', function (): string {
-    return WP_CONTENT_DIR;
-} );
+```text
+image-optimalization/
+├── image-optimalization.php              bootstrap
+├── uninstall.php                         drops the tables and options
+├── includes/
+│   ├── class-plugin.php                  activation, deactivation, hooks
+│   ├── class-settings.php                options and their validation
+│   ├── class-queue.php                   the queue in the database
+│   ├── class-preflight.php               what the server can do, memory estimate
+│   ├── class-conversion.php              limits and size check shared by all workers
+│   ├── class-variants.php                the only place that deletes originals and copies
+│   ├── class-variant-file.php            tells complete files from truncated ones
+│   ├── class-server-config.php           .htaccess rules and the Nginx snippet
+│   ├── class-folders.php                 read-only view of the folders for the picker
+│   ├── class-logger.php                  error log
+│   ├── converters/                       Imagick, GD and the temporary file
+│   ├── workers/class-ajax-worker.php     one image per request
+│   ├── integrations/                     uploads, Media Library, guard of names
+│   ├── cli/class-cli.php                 wp image-optim
+│   └── admin/                            the four tabs
+├── assets/                               admin.css, admin.js, jsTree
+└── languages/                            .pot file for translators
 ```
 
----
+Plain `require_once`, no Composer, no build step, no framework.
+
+</details>
+
+## FAQ
+
+<details>
+<summary><b>Does WordPress not do this by itself now?</b></summary>
+
+Not this job. WordPress accepts WebP and AVIF uploads, and since 7.1 it can create the image sizes in the browser. A JPEG still stays a JPEG unless a filter says otherwise, and pictures uploaded earlier are left as they are.
+
+</details>
+
+<details>
+<summary><b>What happens when I switch the plugin off?</b></summary>
+
+The rules disappear and visitors get the originals again. The copies stay on the disk. To get rid of them, use **Tools → Delete output files** before you delete the plugin.
+
+It is different if you have turned on *Delete originals*: the copies are then all that is left, and without the plugin nothing leads to them.
+
+</details>
+
+<details>
+<summary><b>Why <code>photo.jpg.webp</code> and not <code>photo.webp</code>?</b></summary>
+
+Because `photo.jpg` and `photo.png` can live in one folder. It also means that a `photo.webp` you uploaded yourself is never mistaken for a copy.
+
+</details>
+
+<details>
+<summary><b>Why rewrite rules and not the <code>&lt;picture&gt;</code> element?</b></summary>
+
+Rules leave the HTML alone, so there is nothing for a theme, a page builder or a cache plugin to break, and images in stylesheets are covered too.
+
+</details>
+
+<details>
+<summary><b>How do I get the original for comparison?</b></summary>
+
+On Apache, add `?no_avif` or `?no_webp` to the address of the image to leave out that format, or both to get the original: `photo.jpg?no_avif&no_webp`.
+
+</details>
+
+<details>
+<summary><b>Is my data sent anywhere?</b></summary>
+
+No. There is no telemetry and no external call in the code. It is open source, have a look.
+
+</details>
 
 ## Troubleshooting
 
-### "Plugin file does not exist" after upload
+<details>
+<summary><b>AVIF shows as not supported</b></summary>
 
-Usually caused by a previous broken upload leaving files in `wp-content/plugins/`. Delete any `image-optimalization*` folder manually via FTP, then re-upload the ZIP.
+PHP can claim AVIF and still have no AV1 encoder behind it, so the plugin encodes a real 1×1 image and believes the result. Install an encoder for libavif (aom, rav1e or SVT-AV1) or Imagick with AVIF (`convert -list format | grep AVIF`), then deactivate and activate the plugin. WebP works without any of that.
 
-### AVIF conversions all fail with "No codec available"
+</details>
 
-Your Linux PHP build says it supports AVIF but the runtime AV1 encoder backend (aom, rav1e, svt-av1) isn't installed. Options:
+<details>
+<summary><b>The copies exist but the server still sends the JPG</b></summary>
 
-- Install the codec (`apt install libaom-dev`, rebuild libavif from source, or upgrade to Debian 12+ / Ubuntu 22.04+).
-- Install Imagick with AVIF delegate (`apt install php-imagick imagemagick` + verify `convert -list format | grep AVIF`).
-- Disable AVIF in plugin settings — WebP alone still saves ~40 %.
+1. Is `mod_rewrite` loaded (`apache2ctl -M | grep rewrite`) and `AllowOverride` set to `All` or `FileInfo`?
+2. Are pretty permalinks on? WordPress does not write `.htaccess` without them.
+3. Is there a cache in front of the site? See [Cloudflare and other caches](#cloudflare-and-other-caches).
+4. On Nginx, is the `location` block above other blocks for images?
 
-Since v1.2.4 the capability probe runs a real 1×1 encode test, so the Settings tab correctly marks AVIF as unsupported when the backend is missing.
+</details>
 
-### Cloudflare serves the original JPG even though siblings exist
+<details>
+<summary><b>"Plugin file does not exist" after the upload</b></summary>
 
-Cloudflare's free plan doesn't vary the cache by `Accept` header. Set up a Cache Rule with `Accept` added to the cache key, or bypass cache for `\.(jpe?g|png|gif)$`. See [Serving method](#serving-method--apache--nginx--cloudflare).
+A previous upload left files behind. Delete the `image-optimalization*` folders in `wp-content/plugins/` and upload the ZIP again.
 
-### Siblings exist on disk but Apache still serves the original
+</details>
 
-1. Verify `mod_rewrite` is loaded: `apache2ctl -M | grep rewrite`.
-2. Verify `AllowOverride` is `All` or at least `FileInfo` for the site directory.
-3. Test with `curl -I -H "Accept: image/webp" https://yoursite/foo.jpg` — `content-type: image/webp` = working.
+Something else? [Open an issue](https://github.com/JakSar77/image-optimalization/issues) with the versions of WordPress and PHP and the row from the Queue tab.
 
-### Bulk parallel workers don't actually parallel
+## Contributing
 
-Upgrade to ≥ 1.2.1 — earlier versions had a race condition in `Queue::claim_next()` that collapsed N workers to 1.
+Bug reports, ideas and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) says what helps and how to build the ZIP, [CHANGELOG.md](CHANGELOG.md) lists what has changed. Translations start from [`languages/image-optimalization.pot`](languages/image-optimalization.pot).
 
-### Zero-byte `.webp` / `.avif` files in uploads
-
-Upgrade to ≥ 1.2.2 (failing encoders now clean up partial output). To clear existing zero-byte orphans:
-
-```bash
-find wp-content/uploads/ -type f \( -name "*.webp" -o -name "*.avif" \) -size 0 -delete
-```
-
-Then re-run `wp image-optim enqueue_folder wp-content/uploads --only-missing` and drain.
-
----
-
-## Development
-
-### Requirements
-
-- Windows or WSL with bash
-- PowerShell 5.1+ (for the build script)
-- PHP 7.4+ locally if you want to test
-- A local WordPress for testing (WP-CLI or Local by Flywheel both fine)
-
-### Building a release ZIP
-
-```powershell
-# Windows PowerShell
-powershell -NoProfile -ExecutionPolicy Bypass -File dist\build-zip.ps1
-```
-
-The script:
-- packs only the files WordPress needs
-- writes the ZIP with forward-slash entry paths (Windows `Compress-Archive` produces `\` which breaks extraction on some Linux hosts — the script uses `.NET ZipArchive` manually to avoid that)
-- leaves out everything else (`README.md`, `SPECIFICATION.md`, `dist/` and the like)
-
-Output: `dist/image-optimalization-<version>.zip`.
-
-Bump the version in these places when releasing:
-
-- `image-optimalization.php` header `Version:`
-- `image-optimalization.php` `IMAGE_OPTIM_VERSION` constant
-- `readme.txt` `Stable tag:` and the top of the Changelog
-- `CHANGELOG.md` with a new entry
-- `dist/build-zip.ps1` `$version` variable
-
-### Regenerating the .pot file
-
-```bash
-wp i18n make-pot . languages/image-optimalization.pot --slug=image-optimalization
-```
-
-### Submitting to WordPress.org
-
-1. Submit the plugin at https://wordpress.org/plugins/developers/add/ with the slug `image-optimalization` (folder and text domain already use it; the spelling `image-optimization` belongs to another plugin).
-2. Add screenshots named `screenshot-1.png`, `screenshot-2.png`, ... at the plugin root — WordPress.org picks them up automatically for the plugin page.
-3. Tag a version via SVN `tags/<version>/` once the submission is approved.
-
----
+If the plugin saved your visitors some data, a star helps others find it.
 
 ## Inspiration
 
-This plugin was inspired by four WordPress plugins:
-
-- [Images to WebP](https://wordpress.org/plugins/images-to-webp/) by KubiQ
-- [Images to AVIF](https://wordpress.org/plugins/images-to-avif/) by KubiQ
-- [Image Converter for WebP](https://wordpress.org/plugins/image-converter-webp/) by badasswp
-- [Imagify](https://wordpress.org/plugins/imagify/) by WP Media
-
-Image Optimalization is an independent project by [Jakub Šarm](https://jakubsarm.eu/). It is not affiliated with or endorsed by the authors of these plugins.
-
----
+This plugin was inspired by four WordPress plugins: [Images to WebP](https://wordpress.org/plugins/images-to-webp/) and [Images to AVIF](https://wordpress.org/plugins/images-to-avif/) by KubiQ, [Image Converter for WebP](https://wordpress.org/plugins/image-converter-webp/) by badasswp and [Imagify](https://wordpress.org/plugins/imagify/) by WP Media. It is an independent project, not affiliated with or endorsed by their authors.
 
 ## License
 
-Copyright (C) 2026 Jakub Šarm. [GPL v2 or later](./LICENSE), see also [NOTICE.md](./NOTICE.md).
-
-Bundled third-party code:
-
-- [jsTree 3.3.17](https://github.com/vakata/jstree) — Copyright (c) 2014 Ivan Bozhanov, [MIT License](./assets/jstree/LICENSE-MIT). Unmodified, in `assets/jstree/`.
+Copyright (C) 2026 [Jakub Šarm](https://jakubsarm.eu/). [GPL v2 or later](LICENSE), see also [NOTICE.md](NOTICE.md). Bundled: [jsTree 3.3.17](https://github.com/vakata/jstree), Copyright (c) 2014 Ivan Bozhanov, [MIT License](assets/jstree/LICENSE-MIT), unmodified.
