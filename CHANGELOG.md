@@ -6,7 +6,7 @@ project adheres loosely to [Semantic Versioning](https://semver.org/spec/v2.0.0.
 
 The same changelog in WordPress.org readme format lives in `readme.txt`.
 
-## [2.0.0] — unreleased
+## [2.0.0] — 2026-12-01
 
 ### Changed
 - **New name:** Image Optimalization is now Lighter Images, ready for the
