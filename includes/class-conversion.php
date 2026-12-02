@@ -12,10 +12,12 @@ final class Lighter_Images_Conversion {
 	/**
 	 * Works off a row of the queue, the same way in every worker.
 	 *
-	 * @param array<string,mixed> $row Row the worker has claimed.
+	 * @param array<string,mixed> $row                 Row the worker has claimed.
+	 * @param bool                $may_delete_original False when the caller converts the other formats of the image
+	 *                                                 right after this one, and decides about the original itself.
 	 * @return string What became of it: "done", "skipped" or "failed".
 	 */
-	public static function process( array $row ): string {
+	public static function process( array $row, bool $may_delete_original = true ): string {
 		$id     = (int) $row['id'];
 		$path   = (string) $row['source_path'];
 		$format = (string) $row['target_format'];
@@ -29,6 +31,11 @@ final class Lighter_Images_Conversion {
 
 		if ( $result->success ) {
 			Lighter_Images_Queue::mark_done( $id, $result->size_before, $result->size_after );
+
+			// Here, so that WP-Cron and WP-CLI keep to the setting as well, not only the Bulk Convert tab.
+			if ( $may_delete_original ) {
+				self::delete_original_if_wanted( $path, (int) ( $row['attachment_id'] ?? 0 ) );
+			}
 
 			return 'done';
 		}
@@ -50,6 +57,10 @@ final class Lighter_Images_Conversion {
 	}
 
 	private static function convert( string $path, string $format ): Lighter_Images_Converter_Result {
+		// First, so that the memory check counts with the room the conversion will have. Checked against the limit
+		// from before, an image that fits once the limit is raised was skipped.
+		self::extend_limits();
+
 		$check = Lighter_Images_Preflight::check_image( $path );
 
 		if ( ! $check['ok'] ) {
@@ -59,8 +70,6 @@ final class Lighter_Images_Conversion {
 				? Lighter_Images_Converter_Result::refused( $check['reason'] )
 				: Lighter_Images_Converter_Result::skipped( $check['reason'] );
 		}
-
-		self::extend_limits();
 
 		$converter = self::pick_converter( $format );
 
@@ -89,6 +98,62 @@ final class Lighter_Images_Conversion {
 		$rejected = $result->success ? self::reject_if_not_smaller( $result ) : null;
 
 		return null === $rejected ? $result : Lighter_Images_Converter_Result::skipped( $rejected );
+	}
+
+	/**
+	 * Deletes the original when the settings ask for it and nothing needs it any more.
+	 *
+	 * @param string $path          Original.
+	 * @param int    $attachment_id Attachment the file belongs to, 0 when none.
+	 */
+	public static function delete_original_if_wanted( string $path, int $attachment_id = 0 ): void {
+		if ( ! Lighter_Images_Settings::get( 'delete_originals' ) ) {
+			return;
+		}
+
+		$formats = Lighter_Images_Settings::formats();
+
+		// Only once the image can be served in every format the server writes without it. A file that is already there
+		// does not count as long as its own conversion is not done: the image may have been replaced since. Nor may a
+		// copy in a format the rules still serve, but the server can no longer write, show what the image used to be.
+		if ( Lighter_Images_Variants::all_present( $path, $formats )
+			&& Lighter_Images_Queue::is_finished( $path, $formats )
+			&& ! Lighter_Images_Variants::any_unusable( $path, (array) Lighter_Images_Settings::get( 'formats' ) )
+			&& ! self::sizes_still_coming( $path, $attachment_id ) ) {
+			Lighter_Images_Variants::delete_original( $path );
+		}
+	}
+
+	/**
+	 * Whether WordPress may still make image sizes of a new upload from its files.
+	 *
+	 * WordPress saves the metadata of an upload before it makes the sizes, and makes the missing ones in another
+	 * request when the first one broke off. A file deleted in between leaves those sizes out for good, without an
+	 * error. The upload hook queues the files again with every save, so their conversion after the last one deletes
+	 * them. An image uploaded long ago may lack sizes that were added later; its files go as before.
+	 */
+	private static function sizes_still_coming( string $path, int $attachment_id ): bool {
+		$written = $attachment_id > 0 && is_file( $path ) ? filemtime( $path ) : false;
+
+		if ( false === $written || $written < time() - HOUR_IN_SECONDS ) {
+			return false;
+		}
+
+		if ( ! function_exists( 'wp_get_missing_image_subsizes' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/image.php';
+		}
+
+		$missing = wp_get_missing_image_subsizes( $attachment_id );
+
+		if ( [] === $missing ) {
+			return false;
+		}
+
+		// Only the sizes WordPress makes of an upload: plugins leave some out through this filter.
+		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- Core's filter, applied as core applies it.
+		$missing = apply_filters( 'intermediate_image_sizes_advanced', $missing, wp_get_attachment_metadata( $attachment_id ), $attachment_id );
+
+		return is_array( $missing ) && [] !== $missing;
 	}
 
 	/**

@@ -2,14 +2,14 @@
 # This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Lighter Images 2.0.0\n"
+"Project-Id-Version: Lighter Images 2.0.1\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/lighter-images\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-01T21:40:30+00:00\n"
+"POT-Creation-Date: 2026-12-02T14:47:48+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: lighter-images\n"
@@ -567,20 +567,28 @@ msgstr ""
 msgid "Log cleared."
 msgstr ""
 
-#: includes/class-plugin.php:53
+#: includes/class-plugin.php:63
+msgid "The plugin cannot be activated: it does not support multisite yet."
+msgstr ""
+
+#: includes/class-plugin.php:71
 msgid "The plugin cannot be activated: this server needs GD or Imagick with WebP or AVIF support."
 msgstr ""
 
-#: includes/class-plugin.php:61
+#: includes/class-plugin.php:79
 msgid "The plugin cannot be activated: the database did not create its table."
 msgstr ""
 
-#: includes/class-plugin.php:115
+#: includes/class-plugin.php:149
 msgid "Activation failed"
 msgstr ""
 
-#: includes/class-plugin.php:127
+#: includes/class-plugin.php:161
 msgid "Lighter Images does nothing while Image Optimalization is active. It is the same plugin under its former name, and the two together could delete converted images. Deactivate Image Optimalization to let Lighter Images take over."
+msgstr ""
+
+#: includes/class-plugin.php:172
+msgid "Lighter Images does not support multisite yet and does nothing on this network. Please deactivate it."
 msgstr ""
 
 #: includes/integrations/class-media-library.php:36

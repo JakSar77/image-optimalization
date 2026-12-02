@@ -242,10 +242,6 @@ final class Lighter_Images_Ajax_Worker {
 
 		$outcome = Lighter_Images_Conversion::process( $row );
 
-		if ( 'done' === $outcome ) {
-			self::delete_original_if_wanted( $path );
-		}
-
 		wp_send_json_success( [
 			'idle'    => false,
 			'row_id'  => (int) $row['id'],
@@ -256,23 +252,6 @@ final class Lighter_Images_Ajax_Worker {
 			'stats'   => Lighter_Images_Queue::stats(),
 			'savings' => Lighter_Images_Queue::total_savings(),
 		] );
-	}
-
-	private static function delete_original_if_wanted( string $path ): void {
-		if ( ! Lighter_Images_Settings::get( 'delete_originals' ) ) {
-			return;
-		}
-
-		$formats = Lighter_Images_Settings::formats();
-
-		// Only once the image can be served in every format the server writes without it. A file that is already there
-		// does not count as long as its own conversion is not done: the image may have been replaced since. Nor may a
-		// copy in a format the rules still serve, but the server can no longer write, show what the image used to be.
-		if ( Lighter_Images_Variants::all_present( $path, $formats )
-			&& Lighter_Images_Queue::is_finished( $path, $formats )
-			&& ! Lighter_Images_Variants::any_unusable( $path, (array) Lighter_Images_Settings::get( 'formats' ) ) ) {
-			Lighter_Images_Variants::delete_original( $path );
-		}
 	}
 
 	/**

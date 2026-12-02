@@ -5,7 +5,7 @@ Tags: webp, avif, images, optimize, convert
 Requires at least: 5.5
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 2.0.0
+Stable tag: 2.0.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -111,7 +111,7 @@ No. A minute after you close it, WP-Cron takes over and converts in the backgrou
 
 = How do I get the original image for debugging? =
 
-On Apache, add `?no_avif` or `?no_webp` to the address of the image to leave out that format, or both (`?no_avif&no_webp`) to see the original file.
+Add `?no_avif` or `?no_webp` to the address of the image to leave out that format, or both (`?no_avif&no_webp`) to see the original file. On Nginx, this needs the snippet from version 2.0.1 or later.
 
 = Does it work with Nginx? =
 
@@ -131,7 +131,7 @@ Yes. In **Bulk Convert** the section *Or pick custom folders* shows a tree of fo
 
 = Does it support multisite? =
 
-Not yet. The queue exists only for the main site of a network, so please use the plugin on single sites only.
+Not yet. Its settings would be shared by all sites of the network, so the administrator of one site could change them for the others. That is why the plugin cannot be activated on a multisite network.
 
 = How fast is bulk conversion? =
 
@@ -166,6 +166,17 @@ No. There is zero telemetry, no external API calls, no "ping the author" code. G
 5. Attachment edit screen — per-size conversion status and savings
 
 == Changelog ==
+
+= 2.0.1 =
+* Security: on multisite, the administrator of one site could change the settings of the whole network and, through the folder picker, convert the images of other sites or delete their originals. The plugin cannot be activated on multisite any more, and does nothing there if it is active already.
+* Fix: on Apache, an empty `.webp` or `.avif` file that some other tool left next to an image was sent instead of the original.
+* Fix: on Apache, originals went out without `Vary: Accept`, so a cache in between could give everybody the original that a visitor without AVIF or WebP got, even once the converted file existed.
+* Fix: after an update, the rules of the previous version stayed in `.htaccess` until the settings were saved. The plugin writes them again on the next visit to the admin now.
+* Fix: the memory check ran before the plugin raised the memory limit for a conversion, so on hosts with a low limit images were skipped that would have fit.
+* Fix: "Delete originals" only worked while the Bulk Convert tab was open. Images that WP-Cron or WP-CLI converted, among them new uploads and the rest of a bulk run after the tab was closed, kept their originals. Those are deleted now as well, with the same checks. The original of a new upload waits until WordPress has made all its sizes.
+* Fix: the Saved counter added up the WebP and the AVIF copy of every image, although a visitor gets only one of them. Each image counts once now, with the copy that is served first: AVIF where there is one and the rules serve it, WebP otherwise.
+* Fix: `wp lighter-images convert` also converted an image of the queue that it had not been given. `convert` and `run` ended with exit code 0 even when an image failed; it is 1 now, and the reason is shown.
+* The Nginx snippet understands `?no_avif` and `?no_webp` as well, like the Apache rules. Copy it again from the Tools tab to use them.
 
 = 2.0.0 =
 * New name: Image Optimalization is now Lighter Images, ready for the WordPress.org plugin directory. The folder, the text domain, the WP-CLI command (`wp lighter-images`), the database tables, the options and the hooks (`lighter_images_*`) are renamed as well. See the FAQ for switching over.
@@ -253,6 +264,9 @@ No. There is zero telemetry, no external API calls, no "ping the author" code. G
 * Initial release.
 
 == Upgrade Notice ==
+
+= 2.0.1 =
+Security fix: the plugin no longer runs on multisite. Also fixes "Delete originals" with WP-Cron and WP-CLI, the Saved counter and the Apache rules, which are written again on your next visit to the admin. Using the Nginx snippet? Copy it again from the Tools tab.
 
 = 2.0.0 =
 New name and the first release in the WordPress.org directory. Animated images stay animated, colour profiles are kept with Imagick, and bulk conversion goes on after you close the tab. Coming from Image Optimalization? See the FAQ.

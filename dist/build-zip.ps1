@@ -9,7 +9,7 @@ Add-Type -AssemblyName System.IO.Compression
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 
 $root    = Split-Path -Parent $PSScriptRoot
-$version = '2.0.0'
+$version = '2.0.1'
 $zipPath = Join-Path $PSScriptRoot "lighter-images-$version.zip"
 $pluginFolder = 'lighter-images'
 

@@ -21,4 +21,5 @@ delete_option( 'lighter_images_browser_row' );
 delete_site_option( 'lighter_images_settings' );
 delete_site_option( 'lighter_images_active' );
 delete_site_option( 'lighter_images_db_version' );
+delete_site_option( 'lighter_images_rules_version' );
 delete_site_option( 'lighter_images_capabilities' );

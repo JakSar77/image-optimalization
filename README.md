@@ -156,15 +156,7 @@ One address now has three possible answers, and any cache in front of the site h
 
 2. **Do not cache images there.** A cache rule with the same expression and *Bypass cache*.
 
-Purge the cache once afterwards. On Apache, the rules send `Vary: Accept` only with the converted files. Caches need it with the originals too, so add this to `.htaccess`, outside the WordPress block:
-
-```apache
-<IfModule mod_headers.c>
-    <FilesMatch "\.(jpe?g|png|gif)$">
-        Header merge Vary Accept
-    </FilesMatch>
-</IfModule>
-```
+Purge the cache once afterwards. On Apache, the rules send `Vary: Accept` with the originals as well as with the converted files, since version 2.0.1. The `Header merge Vary Accept` lines that version 2.0.0 needed for the originals can go.
 
 ## WP-CLI
 
@@ -193,8 +185,8 @@ One worker per processor core is plenty.
 | `queue [--status=<status>] [--limit=<n>]` | Lists the latest rows of the queue |
 | `enqueue_media [--only-missing]` | Queues the Media Library with all generated sizes |
 | `enqueue_folder <path> [--only-missing]` | Queues a folder including its subfolders |
-| `run [--limit=<n>] [--stop-on-fail]` | Converts until the queue is empty |
-| `convert <path> [--format=webp\|avif\|both]` | Queues one file with priority and converts it |
+| `run [--limit=<n>] [--stop-on-fail]` | Converts until the queue is empty; exit code 1 if an image failed |
+| `convert <path> [--format=webp\|avif\|both]` | Converts one file right away and nothing else of the queue; exit code 1 if it failed |
 | `retry_failed` | Puts failed rows back into the queue |
 | `clear_done` | Removes finished and skipped rows |
 | `reset` | Empties the queue |
@@ -256,7 +248,7 @@ The edit screen of every image in the Media Library also shows its copies size b
 - **You can close the Bulk Convert tab.** A minute later WP-Cron takes over, only more slowly. WP-Cron runs when the site has visitors, so on a quiet site use a real cron job or WP-CLI. *Pause* stops a bulk run, uploads are still converted.
 - **Copies need space.** In the measurement above, WebP and AVIF together took another 74 % of the space of the JPGs they belong to.
 - **Very large uploads.** When WordPress scales an upload down to 2560 px, the plugin converts the scaled image and its sizes. The untouched upload stays as it is.
-- **Delete originals** works for images converted in the Bulk Convert tab, not for WP-Cron and WP-CLI. Make a backup before you turn it on.
+- **Delete originals** applies to every conversion: the Bulk Convert tab, WP-Cron (new uploads among them) and WP-CLI. The original of a new upload waits until WordPress has made all its sizes. Make a backup before you turn it on.
 - **Reserved names.** A `photo.jpg.webp` next to a `photo.jpg` is taken for its copy, so an upload with such a name gets a different one.
 
 ## For developers
@@ -344,7 +336,7 @@ Rules leave the HTML alone, so there is nothing for a theme, a page builder or a
 <details>
 <summary><b>How do I get the original for comparison?</b></summary>
 
-On Apache, add `?no_avif` or `?no_webp` to the address of the image to leave out that format, or both to get the original: `photo.jpg?no_avif&no_webp`.
+Add `?no_avif` or `?no_webp` to the address of the image to leave out that format, or both to get the original: `photo.jpg?no_avif&no_webp`. On Nginx, this needs the snippet from version 2.0.1 or later.
 
 </details>
 

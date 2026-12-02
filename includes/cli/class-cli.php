@@ -195,6 +195,8 @@ final class Lighter_Images_CLI {
 	/**
 	 * Process pending queue items one at a time until empty (or --limit reached).
 	 *
+	 * Ends with exit code 1 when an image failed, so that a script or a cron job notices.
+	 *
 	 * ## OPTIONS
 	 *
 	 * [--limit=<n>]
@@ -210,44 +212,35 @@ final class Lighter_Images_CLI {
 		$limit        = (int) ( $assoc_args['limit'] ?? 0 );
 		$stop_on_fail = isset( $assoc_args['stop-on-fail'] );
 
-		$done = 0;
-		$fail = 0;
-		$skip = 0;
+		// The last outcome of each row: one that failed and then made it on another attempt has not failed.
+		$outcomes = [];
+		$attempts = 0;
 
-		while ( true ) {
-			if ( $limit > 0 && $done + $fail + $skip >= $limit ) {
-				break;
-			}
-
+		while ( $limit <= 0 || $attempts < $limit ) {
 			$row = Lighter_Images_Queue::claim_next();
 			if ( ! $row ) {
 				break;
 			}
 
-			$path    = (string) $row['source_path'];
-			$format  = (string) $row['target_format'];
+			++$attempts;
 			$outcome = Lighter_Images_Conversion::process( $row );
 
-			if ( $outcome === 'done' ) {
-				$done++;
-				WP_CLI::log( "  OK   [{$format}] {$path}" );
-			} elseif ( $outcome === 'skipped' ) {
-				$skip++;
-				WP_CLI::log( "  SKIP [{$format}] {$path}" );
-			} else {
-				$fail++;
-				WP_CLI::warning( "  FAIL [{$format}] {$path}" );
-				if ( $stop_on_fail ) {
-					break;
-				}
+			$outcomes[ (int) $row['id'] ] = $outcome;
+			self::log_outcome( $row, $outcome );
+
+			if ( 'failed' === $outcome && $stop_on_fail ) {
+				break;
 			}
 		}
 
-		WP_CLI::success( "done={$done} skipped={$skip} failed={$fail}" );
+		self::finish( $outcomes );
 	}
 
 	/**
 	 * Convert a single file to webp and/or avif synchronously.
+	 *
+	 * Converts only that file, never other images of the queue. Ends with exit code 1 when a format failed, also when
+	 * another worker is converting the file at the same time.
 	 *
 	 * ## OPTIONS
 	 *
@@ -265,25 +258,86 @@ final class Lighter_Images_CLI {
 	 * ---
 	 */
 	public function convert( array $args, array $assoc_args ): void {
-		$path = (string) ( $args[0] ?? '' );
-		if ( ! is_file( $path ) ) {
-			WP_CLI::error( "file not found: {$path}" );
+		$given = (string) ( $args[0] ?? '' );
+		$real  = is_file( $given ) ? realpath( $given ) : false;
+
+		if ( false === $real ) {
+			WP_CLI::error( "file not found: {$given}" );
 		}
-		$fmt = (string) ( $assoc_args['format'] ?? 'both' );
-		$formats = $fmt === 'both' ? Lighter_Images_Settings::producible( Lighter_Images_Variants::FORMATS ) : [ $fmt ];
+
+		$path    = str_replace( '\\', '/', $real );
+		$fmt     = (string) ( $assoc_args['format'] ?? 'both' );
+		$formats = Lighter_Images_Settings::producible( 'both' === $fmt ? Lighter_Images_Variants::FORMATS : [ $fmt ] );
+
+		// Queued anyway, the row would only fail.
+		if ( [] === $formats ) {
+			WP_CLI::error( 'this server cannot write ' . ( 'both' === $fmt ? 'WebP or AVIF' : strtoupper( $fmt ) ) );
+		}
+
+		$outcomes   = [];
+		$attachment = 0;
 
 		foreach ( $formats as $format ) {
-			Lighter_Images_Queue::enqueue( str_replace( '\\', '/', realpath( $path ) ), $format, null, 1 );
-		}
+			$id  = Lighter_Images_Queue::enqueue( $path, $format, null, 1 );
+			$row = $id > 0 ? Lighter_Images_Queue::claim( $id ) : null;
 
-		// Drain just our items — they have priority 1 so claim_next will grab them first.
-		while ( $row = Lighter_Images_Queue::claim_next() ) {
-			$outcome = Lighter_Images_Conversion::process( $row );
-			WP_CLI::log( strtoupper( $outcome ) . "  [{$row['target_format']}] {$row['source_path']}" );
-			if ( (int) $row['priority'] > 1 ) {
-				break; // stop once we're past our enqueued items
+			if ( null === $row ) {
+				$outcomes[ $format ] = 'failed';
+				WP_CLI::warning( "FAIL [{$format}] {$path}: another worker is converting it right now, or it could not be queued" );
+				continue;
+			}
+
+			$attachment = max( $attachment, (int) ( $row['attachment_id'] ?? 0 ) );
+
+			while ( null !== $row ) {
+				$outcome             = Lighter_Images_Conversion::process( $row, false );
+				$outcomes[ $format ] = $outcome;
+				self::log_outcome( $row, $outcome );
+
+				// A failure goes back to the queue while it has attempts left. They are made here, not later in the background.
+				$row = 'failed' === $outcome ? Lighter_Images_Queue::claim( $id ) : null;
 			}
 		}
+
+		// Only now. Deleted after the first format, the original would be missing for the next one, and the copy made
+		// before in that format would stay as the only one.
+		Lighter_Images_Conversion::delete_original_if_wanted( $path, $attachment );
+
+		self::finish( $outcomes );
+	}
+
+	/**
+	 * One line per conversion, with the reason when it did not work out.
+	 *
+	 * @param array<string,mixed> $row     Row of the queue.
+	 * @param string              $outcome What became of it.
+	 */
+	private static function log_outcome( array $row, string $outcome ): void {
+		$what = "[{$row['target_format']}] {$row['source_path']}";
+
+		if ( 'done' === $outcome ) {
+			WP_CLI::log( "  OK   {$what}" );
+		} elseif ( 'skipped' === $outcome ) {
+			WP_CLI::log( "  SKIP {$what}: " . Lighter_Images_Queue::last_error( (int) $row['id'] ) );
+		} else {
+			WP_CLI::warning( "FAIL {$what}: " . Lighter_Images_Queue::last_error( (int) $row['id'] ) );
+		}
+	}
+
+	/**
+	 * Sums up and ends the command, with exit code 1 when anything failed.
+	 *
+	 * @param array<int|string,string> $outcomes Last outcome of each row.
+	 */
+	private static function finish( array $outcomes ): void {
+		$counts  = array_count_values( $outcomes ) + [ 'done' => 0, 'skipped' => 0, 'failed' => 0 ];
+		$summary = sprintf( 'done=%d skipped=%d failed=%d', $counts['done'], $counts['skipped'], $counts['failed'] );
+
+		if ( $counts['failed'] > 0 ) {
+			WP_CLI::error( $summary );
+		}
+
+		WP_CLI::success( $summary );
 	}
 
 	public function retry_failed(): void {

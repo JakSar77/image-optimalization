@@ -6,6 +6,43 @@ project adheres loosely to [Semantic Versioning](https://semver.org/spec/v2.0.0.
 
 The same changelog in WordPress.org readme format lives in `readme.txt`.
 
+## [2.0.1] — 2026-12-02
+
+### Security
+- On multisite, the administrator of one site could change the settings of the
+  whole network and, through the folder picker, convert the images of other
+  sites or delete their originals. The plugin cannot be activated on multisite
+  any more, and does nothing there if it is active already.
+
+### Fixed
+- On Apache, an empty `.webp` or `.avif` file that some other tool left next to
+  an image was sent instead of the original.
+- On Apache, originals went out without `Vary: Accept`, so a cache in between
+  could give everybody the original that a visitor without AVIF or WebP got,
+  even once the converted file existed.
+- After an update, the rules of the previous version stayed in `.htaccess` until
+  the settings were saved. The plugin writes them again on the next visit to the
+  admin now.
+- The memory check ran before the plugin raised the memory limit for a
+  conversion, so on hosts with a low limit images were skipped that would have
+  fit.
+- "Delete originals" only worked while the Bulk Convert tab was open. Images
+  that WP-Cron or WP-CLI converted, among them new uploads and the rest of a
+  bulk run after the tab was closed, kept their originals. Those are deleted
+  now as well, with the same checks. The original of a new upload waits until
+  WordPress has made all its sizes.
+- The Saved counter added up the WebP and the AVIF copy of every image,
+  although a visitor gets only one of them. Each image counts once now, with
+  the copy that is served first: AVIF where there is one and the rules serve
+  it, WebP otherwise.
+- `wp lighter-images convert` also converted an image of the queue that it had
+  not been given. `convert` and `run` ended with exit code 0 even when an image
+  failed; it is 1 now, and the reason is shown.
+
+### Added
+- The Nginx snippet understands `?no_avif` and `?no_webp` as well, like the
+  Apache rules. Copy it again from the Tools tab to use them.
+
 ## [2.0.0] — 2026-12-01
 
 ### Changed

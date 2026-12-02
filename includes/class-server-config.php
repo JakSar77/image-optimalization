@@ -84,6 +84,7 @@ final class Lighter_Images_Server_Config {
 			array_push( $lines, ...self::variant_rule( $format, $extensions ) );
 		}
 
+		array_push( $lines, ...self::vary_rule( $extensions, $formats ) );
 		array_push( $lines, '</IfModule>', '# END Lighter Images' );
 
 		/**
@@ -107,6 +108,10 @@ final class Lighter_Images_Server_Config {
 	 * The first variable holds the best accepted suffix and the second one the next best. Empty
 	 * suffixes (meaning the original) therefore only ever come after all accepted variants; one
 	 * variable per format would let an unaccepted AVIF try the original before the WebP file.
+	 *
+	 * A format the address leaves out with ?no_avif or ?no_webp counts as not accepted, as in the
+	 * Apache rules. The formats left out come first in the key, so the patterns get by without
+	 * lookarounds: "avif:" lets only WebP through, "webp:" only AVIF, "avif webp:" neither.
 	 */
 	public static function nginx_snippet(): string {
 		$extensions = self::enabled( 'extensions', self::SOURCES );
@@ -117,15 +122,22 @@ final class Lighter_Images_Server_Config {
 
 		$lines = [
 			'# Part 1: paste into http { }, outside of any server { }.',
-			'# Picks file suffixes by the Accept header, an empty one means the original file.',
-			'map $http_accept $lighter_images_first {',
+			'# Formats the address leaves out: ?no_avif, ?no_webp, or both for the original file.',
+			'map $args $lighter_images_skip {',
 			"\t" . 'default "";',
-			"\t" . '"~*image/avif" ".avif";',
-			"\t" . '"~*image/webp" ".webp";',
+			"\t" . '"~no_avif.*no_webp|no_webp.*no_avif" "avif webp";',
+			"\t" . '"~no_avif" "avif";',
+			"\t" . '"~no_webp" "webp";',
 			'}',
-			'map $http_accept $lighter_images_second {',
+			'# Picks file suffixes by the Accept header, an empty one means the original file.',
+			'map "$lighter_images_skip:$http_accept" $lighter_images_first {',
 			"\t" . 'default "";',
-			"\t" . '"~*image/webp" ".webp";',
+			"\t" . '"~*^(?:webp)?:.*image/avif" ".avif";',
+			"\t" . '"~*^(?:avif)?:.*image/webp" ".webp";',
+			'}',
+			'map "$lighter_images_skip:$http_accept" $lighter_images_second {',
+			"\t" . 'default "";',
+			"\t" . '"~*^(?:avif)?:.*image/webp" ".webp";',
 			'}',
 			'',
 			'# Part 2: paste into server { } of this site, above any other location for images.',
@@ -187,6 +199,9 @@ final class Lighter_Images_Server_Config {
 	/**
 	 * Rule that answers with one variant if the visitor accepts it and the file is there.
 	 *
+	 * Only a file with content counts: an empty one, left behind by some other tool, would show
+	 * nothing. The plugin itself never leaves one.
+	 *
 	 * The target is made of the requested path, so it fits whatever RewriteBase, aliases or the
 	 * document root look like. Three details are needed for that:
 	 *
@@ -210,12 +225,50 @@ final class Lighter_Images_Server_Config {
 			'# ' . $format . ': pick the file',
 			'RewriteCond %{HTTP_ACCEPT} ' . self::VARIANTS[ $format ] . ' [NC]',
 			'RewriteCond %{QUERY_STRING} !no_' . $format,
-			'RewriteCond %{REQUEST_FILENAME}.' . $format . ' -f',
+			'RewriteCond %{REQUEST_FILENAME}.' . $format . ' -s',
 			'RewriteCond %{REQUEST_FILENAME}::%{REQUEST_URI} /([^/]+)::.*/\1$ [NC]',
 			'RewriteCond %{REQUEST_URI} ^([^%?#]+)$ [OR]',
 			'RewriteCond expr "escape(%{REQUEST_URI}) =~ m#^(.+)$#"',
 			'RewriteCond %1 ^(/[\s\S]+)$',
 			'RewriteRule \.(?:' . implode( '|', $extensions ) . ')$ /.%1.' . $format . ' [' . $flags . ']',
+		];
+	}
+
+	/**
+	 * Marks every answer for the address of an original as depending on the Accept header.
+	 *
+	 * mod_rewrite adds "Vary: Accept" only when one of the rules above answers with a variant, and
+	 * older versions of Apache lose even that when the request moves on to the variant. A cache in
+	 * between would otherwise keep one answer and hand it to everybody: an original that a visitor
+	 * without AVIF or WebP got, also once the variant exists, or a variant for browsers that cannot
+	 * show it.
+	 *
+	 * mod_headers says so for the originals and the variants; "merge" leaves a header that is there
+	 * already as it is. Many servers run without it, the official WordPress image of Docker among
+	 * them. There, a rule that reads the header and always matches makes mod_rewrite add it to the
+	 * originals: mod_rewrite names every request header that a matching rule looked at, if the
+	 * request has it, and browsers always send this one. The rule rewrites nothing, and the variants
+	 * never reach it, so they do not get the header twice.
+	 *
+	 * @param string[] $extensions Enabled source extensions.
+	 * @param string[] $formats    Enabled variant formats.
+	 * @return string[]
+	 */
+	private static function vary_rule( array $extensions, array $formats ): array {
+		$originals = '\.(?:' . implode( '|', $extensions ) . ')';
+
+		return [
+			'',
+			'# Originals and the files picked above: the answer depends on the Accept header',
+			'<IfModule mod_headers.c>',
+			'<FilesMatch "(?i)' . $originals . '(?:\.(?:' . implode( '|', $formats ) . '))?$">',
+			'Header merge Vary Accept',
+			'</FilesMatch>',
+			'</IfModule>',
+			'<IfModule !mod_headers.c>',
+			'RewriteCond %{HTTP_ACCEPT} ^',
+			'RewriteRule ' . $originals . '$ - [NC]',
+			'</IfModule>',
 		];
 	}
 

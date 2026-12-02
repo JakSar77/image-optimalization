@@ -3,7 +3,7 @@
 Plugin Name: Lighter Images
 Plugin URI: https://github.com/JakSar77/image-optimalization
 Description: Convert JPG, PNG and GIF images to WebP and AVIF. Image-per-request queue, stable on large files, no cloud, no API keys.
-Version: 2.0.0
+Version: 2.0.1
 Author: Jakub Šarm
 Author URI: https://jakubsarm.eu/
 Text Domain: lighter-images
@@ -16,7 +16,7 @@ License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'LIGHTER_IMAGES_VERSION', '2.0.0' );
+define( 'LIGHTER_IMAGES_VERSION', '2.0.1' );
 define( 'LIGHTER_IMAGES_FILE', __FILE__ );
 define( 'LIGHTER_IMAGES_DIR', plugin_dir_path( __FILE__ ) );
 define( 'LIGHTER_IMAGES_URL', plugin_dir_url( __FILE__ ) );

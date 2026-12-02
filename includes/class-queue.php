@@ -161,21 +161,9 @@ final class Lighter_Images_Queue {
 				return null; // queue really is empty
 			}
 
-			$updated = $wpdb->update(
-				self::table(),
-				[
-					'status'       => self::STATUS_PROCESSING,
-					'processed_at' => self::now(),
-					'attempts'     => (int) $row['attempts'] + 1,
-				],
-				[ 'id' => (int) $row['id'], 'status' => self::STATUS_PENDING ],
-				[ '%s', '%s', '%d' ],
-				[ '%d', '%s' ]
-			);
-			if ( $updated ) {
-				$row['status']   = self::STATUS_PROCESSING;
-				$row['attempts'] = (int) $row['attempts'] + 1;
-				return $row;
+			$claimed = self::take( $row );
+			if ( null !== $claimed ) {
+				return $claimed;
 			}
 			// Race lost: the row we SELECTed was already claimed between our SELECT and UPDATE.
 			// Loop back, SELECT again — there should be other pending rows to compete for.
@@ -184,6 +172,60 @@ final class Lighter_Images_Queue {
 		// We tried many times and kept losing races. Rare, but possible under extreme contention.
 		// Return null so the caller can back off; next call starts fresh.
 		return null;
+	}
+
+	/**
+	 * Claims one particular row, for a worker that must not take any other.
+	 *
+	 * @return array<string,mixed>|null The row, or null while it is not waiting: done, failed, or with another worker.
+	 */
+	public static function claim( int $id ): ?array {
+		global $wpdb;
+
+		// A worker that died may hold it.
+		self::reset_stuck();
+
+		$row = $wpdb->get_row(
+			$wpdb->prepare(
+				"SELECT * FROM {$wpdb->prefix}lighter_images_queue WHERE id = %d AND status = %s",
+				$id,
+				self::STATUS_PENDING
+			),
+			ARRAY_A
+		);
+
+		return is_array( $row ) ? self::take( $row ) : null;
+	}
+
+	/**
+	 * Moves a waiting row over to the worker. Atomic: of two workers that read the same row, only one gets it.
+	 *
+	 * @param array<string,mixed> $row As read a moment ago.
+	 * @return array<string,mixed>|null The row as claimed, or null if another worker was faster.
+	 */
+	private static function take( array $row ): ?array {
+		global $wpdb;
+
+		$updated = $wpdb->update(
+			self::table(),
+			[
+				'status'       => self::STATUS_PROCESSING,
+				'processed_at' => self::now(),
+				'attempts'     => (int) $row['attempts'] + 1,
+			],
+			[ 'id' => (int) $row['id'], 'status' => self::STATUS_PENDING ],
+			[ '%s', '%s', '%d' ],
+			[ '%d', '%s' ]
+		);
+
+		if ( ! $updated ) {
+			return null;
+		}
+
+		$row['status']   = self::STATUS_PROCESSING;
+		$row['attempts'] = (int) $row['attempts'] + 1;
+
+		return $row;
 	}
 
 	public static function mark_done( int $id, int $size_before, int $size_after ): void {
@@ -374,11 +416,41 @@ final class Lighter_Images_Queue {
 		return is_array( $rows ) ? $rows : [];
 	}
 
+	/**
+	 * Bytes the copies save, each image counted once.
+	 *
+	 * A visitor gets one copy of an image, never both: the one served first, AVIF where there is one, WebP otherwise.
+	 * The Apache rules leave out a format that is turned off in the settings; the Nginx snippet always tries both. A
+	 * copy that came out larger than its original saves nothing.
+	 */
 	public static function total_savings(): int {
 		global $wpdb;
 
+		$served = [ 'avif', 'webp' ];
+
+		if ( 'rewrite' === Lighter_Images_Settings::get( 'serve_method' ) ) {
+			$served = array_values( array_intersect( $served, (array) Lighter_Images_Settings::get( 'formats' ) ) );
+		}
+
+		$first  = $served[0] ?? '';
+		$second = $served[1] ?? $first;
+
 		// The sizes are unsigned. Below zero, their difference is an error in MySQL, not a negative number.
-		return (int) $wpdb->get_var( "SELECT COALESCE(SUM(CASE WHEN size_after < size_before THEN size_before - size_after ELSE 0 END), 0) FROM {$wpdb->prefix}lighter_images_queue WHERE status = 'done'" );
+		return (int) $wpdb->get_var(
+			$wpdb->prepare(
+				"SELECT COALESCE(SUM(saving), 0) FROM (
+					SELECT COALESCE(
+						MAX(CASE WHEN target_format = %s THEN CASE WHEN size_after < size_before THEN size_before - size_after ELSE 0 END END),
+						MAX(CASE WHEN target_format = %s THEN CASE WHEN size_after < size_before THEN size_before - size_after ELSE 0 END END)
+					) AS saving
+					FROM {$wpdb->prefix}lighter_images_queue
+					WHERE status = 'done'
+					GROUP BY source_hash
+				) AS per_image",
+				$first,
+				$second
+			)
+		);
 	}
 
 	public static function clear_done(): int {
