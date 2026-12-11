@@ -5,7 +5,7 @@ defined( 'ABSPATH' ) || exit;
 
 // phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- The queue is a table of its own: core has no functions for it, and a cached row could already belong to another worker.
 
-final class Lighter_Images_Queue {
+final class Jaksar_Converter_Queue {
 
 	public const STATUS_PENDING    = 'pending';
 	public const STATUS_PROCESSING = 'processing';
@@ -24,7 +24,7 @@ final class Lighter_Images_Queue {
 
 	public static function table(): string {
 		global $wpdb;
-		return $wpdb->prefix . 'lighter_images_queue';
+		return $wpdb->prefix . 'jaksar_converter_queue';
 	}
 
 	public static function create_table(): void {
@@ -76,22 +76,29 @@ final class Lighter_Images_Queue {
 	 * When an existing row is found, re-queue behavior:
 	 *  - pending / processing  → leave alone (already queued or a worker owns it), but let a pending one move up
 	 *  - done / failed / skipped → reset to pending. A user-called enqueue means "run this" —
-	 *    this is what makes `wp lighter-images enqueue_folder --only-missing` work after the user
+	 *    this is what makes `wp jaksar-converter enqueue_folder --only-missing` work after the user
 	 *    deletes broken siblings on disk (old status=done rows would otherwise stay done).
 	 *
-	 * @return int Inserted or existing row id; 0 if the insert failed.
+	 * Refuses an image that is not inside the uploads folder: the plugin converts nothing else, so a row for it would
+	 * only wait for a conversion that cannot happen. Nothing is inserted or changed then.
+	 *
+	 * @return int Inserted or existing row id; 0 if the image is outside the uploads folder or the insert failed.
 	 */
 	public static function enqueue( string $path, string $format, ?int $attachment_id = null, int $priority = 10 ): int {
 		global $wpdb;
 
+		if ( ! Jaksar_Converter_Folders::contains( $path ) ) {
+			return 0;
+		}
+
 		$existing = (int) $wpdb->get_var( $wpdb->prepare(
-			"SELECT id FROM {$wpdb->prefix}lighter_images_queue WHERE source_hash = %s AND target_format = %s",
+			"SELECT id FROM {$wpdb->prefix}jaksar_converter_queue WHERE source_hash = %s AND target_format = %s",
 			sha1( $path ),
 			$format
 		) );
 		if ( $existing ) {
 			$wpdb->query( $wpdb->prepare(
-				"UPDATE {$wpdb->prefix}lighter_images_queue
+				"UPDATE {$wpdb->prefix}jaksar_converter_queue
 				 SET status = %s, attempts = 0, last_error = NULL, priority = %d
 				 WHERE id = %d AND status IN (%s, %s, %s)",
 				self::STATUS_PENDING,
@@ -102,7 +109,7 @@ final class Lighter_Images_Queue {
 				self::STATUS_SKIPPED
 			) );
 			$wpdb->query( $wpdb->prepare(
-				"UPDATE {$wpdb->prefix}lighter_images_queue SET priority = %d WHERE id = %d AND status = %s AND priority > %d",
+				"UPDATE {$wpdb->prefix}jaksar_converter_queue SET priority = %d WHERE id = %d AND status = %s AND priority > %d",
 				$priority,
 				$existing,
 				self::STATUS_PENDING,
@@ -151,7 +158,7 @@ final class Lighter_Images_Queue {
 		for ( $attempt = 0; $attempt < $max_attempts; $attempt++ ) {
 			$row = $wpdb->get_row(
 				$wpdb->prepare(
-					"SELECT * FROM {$wpdb->prefix}lighter_images_queue WHERE status = %s AND priority < %d ORDER BY priority ASC, id ASC LIMIT 1",
+					"SELECT * FROM {$wpdb->prefix}jaksar_converter_queue WHERE status = %s AND priority < %d ORDER BY priority ASC, id ASC LIMIT 1",
 					self::STATUS_PENDING,
 					$below
 				),
@@ -187,7 +194,7 @@ final class Lighter_Images_Queue {
 
 		$row = $wpdb->get_row(
 			$wpdb->prepare(
-				"SELECT * FROM {$wpdb->prefix}lighter_images_queue WHERE id = %d AND status = %s",
+				"SELECT * FROM {$wpdb->prefix}jaksar_converter_queue WHERE id = %d AND status = %s",
 				$id,
 				self::STATUS_PENDING
 			),
@@ -255,7 +262,7 @@ final class Lighter_Images_Queue {
 
 		$rows = $wpdb->get_results(
 			$wpdb->prepare(
-				"SELECT target_format, status FROM {$wpdb->prefix}lighter_images_queue WHERE source_hash = %s",
+				"SELECT target_format, status FROM {$wpdb->prefix}jaksar_converter_queue WHERE source_hash = %s",
 				sha1( $path )
 			),
 			ARRAY_A
@@ -317,22 +324,22 @@ final class Lighter_Images_Queue {
 
 		// Their workers may have left a temporary file next to the image.
 		$paths = $wpdb->get_col( $wpdb->prepare(
-			"SELECT source_path FROM {$wpdb->prefix}lighter_images_queue WHERE status = 'processing' AND processed_at < %s",
+			"SELECT source_path FROM {$wpdb->prefix}jaksar_converter_queue WHERE status = 'processing' AND processed_at < %s",
 			$expired
 		) );
 
 		foreach ( array_unique( array_map( 'dirname', $paths ) ) as $directory ) {
-			Lighter_Images_Temp_File::sweep_later( $directory );
+			Jaksar_Converter_Temp_File::sweep_later( $directory );
 		}
 
 		$wpdb->query( $wpdb->prepare(
-			"UPDATE {$wpdb->prefix}lighter_images_queue SET status = 'failed', last_error = %s WHERE status = 'processing' AND processed_at < %s AND attempts >= %d",
+			"UPDATE {$wpdb->prefix}jaksar_converter_queue SET status = 'failed', last_error = %s WHERE status = 'processing' AND processed_at < %s AND attempts >= %d",
 			sprintf( 'the server broke off %d times while converting this image, probably for lack of memory or time', self::MAX_ATTEMPTS ),
 			$expired,
 			self::MAX_ATTEMPTS
 		) );
 		$wpdb->query( $wpdb->prepare(
-			"UPDATE {$wpdb->prefix}lighter_images_queue SET status = 'pending' WHERE status = 'processing' AND processed_at < %s",
+			"UPDATE {$wpdb->prefix}jaksar_converter_queue SET status = 'pending' WHERE status = 'processing' AND processed_at < %s",
 			$expired
 		) );
 	}
@@ -350,7 +357,7 @@ final class Lighter_Images_Queue {
 	public static function last_error( int $id ): string {
 		global $wpdb;
 
-		return (string) $wpdb->get_var( $wpdb->prepare( "SELECT last_error FROM {$wpdb->prefix}lighter_images_queue WHERE id = %d", $id ) );
+		return (string) $wpdb->get_var( $wpdb->prepare( "SELECT last_error FROM {$wpdb->prefix}jaksar_converter_queue WHERE id = %d", $id ) );
 	}
 
 	/**
@@ -361,7 +368,7 @@ final class Lighter_Images_Queue {
 
 		return 0 < (int) $wpdb->get_var(
 			$wpdb->prepare(
-				"SELECT COUNT(*) FROM {$wpdb->prefix}lighter_images_queue WHERE id = %d AND status = %s AND processed_at >= %s",
+				"SELECT COUNT(*) FROM {$wpdb->prefix}jaksar_converter_queue WHERE id = %d AND status = %s AND processed_at >= %s",
 				$id,
 				self::STATUS_PROCESSING,
 				self::now( -self::PROCESSING_TIMEOUT )
@@ -377,7 +384,7 @@ final class Lighter_Images_Queue {
 
 		return 0 < (int) $wpdb->get_var(
 			$wpdb->prepare(
-				"SELECT COUNT(*) FROM {$wpdb->prefix}lighter_images_queue WHERE status = %s AND priority < %d",
+				"SELECT COUNT(*) FROM {$wpdb->prefix}jaksar_converter_queue WHERE status = %s AND priority < %d",
 				self::STATUS_PENDING,
 				self::PRIORITY_BULK
 			)
@@ -389,7 +396,7 @@ final class Lighter_Images_Queue {
 	 */
 	public static function stats(): array {
 		global $wpdb;
-		$rows = $wpdb->get_results( "SELECT status, COUNT(*) AS cnt FROM {$wpdb->prefix}lighter_images_queue GROUP BY status", ARRAY_A );
+		$rows = $wpdb->get_results( "SELECT status, COUNT(*) AS cnt FROM {$wpdb->prefix}jaksar_converter_queue GROUP BY status", ARRAY_A );
 		$out  = [
 			self::STATUS_PENDING    => 0,
 			self::STATUS_PROCESSING => 0,
@@ -409,9 +416,9 @@ final class Lighter_Images_Queue {
 	public static function recent( string $status = '', int $limit = 100 ): array {
 		global $wpdb;
 		if ( $status ) {
-			$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$wpdb->prefix}lighter_images_queue WHERE status = %s ORDER BY id DESC LIMIT %d", $status, $limit ), ARRAY_A );
+			$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$wpdb->prefix}jaksar_converter_queue WHERE status = %s ORDER BY id DESC LIMIT %d", $status, $limit ), ARRAY_A );
 		} else {
-			$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$wpdb->prefix}lighter_images_queue ORDER BY id DESC LIMIT %d", $limit ), ARRAY_A );
+			$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM {$wpdb->prefix}jaksar_converter_queue ORDER BY id DESC LIMIT %d", $limit ), ARRAY_A );
 		}
 		return is_array( $rows ) ? $rows : [];
 	}
@@ -428,8 +435,8 @@ final class Lighter_Images_Queue {
 
 		$served = [ 'avif', 'webp' ];
 
-		if ( 'rewrite' === Lighter_Images_Settings::get( 'serve_method' ) ) {
-			$served = array_values( array_intersect( $served, (array) Lighter_Images_Settings::get( 'formats' ) ) );
+		if ( 'rewrite' === Jaksar_Converter_Settings::get( 'serve_method' ) ) {
+			$served = array_values( array_intersect( $served, (array) Jaksar_Converter_Settings::get( 'formats' ) ) );
 		}
 
 		$first  = $served[0] ?? '';
@@ -443,7 +450,7 @@ final class Lighter_Images_Queue {
 						MAX(CASE WHEN target_format = %s THEN CASE WHEN size_after < size_before THEN size_before - size_after ELSE 0 END END),
 						MAX(CASE WHEN target_format = %s THEN CASE WHEN size_after < size_before THEN size_before - size_after ELSE 0 END END)
 					) AS saving
-					FROM {$wpdb->prefix}lighter_images_queue
+					FROM {$wpdb->prefix}jaksar_converter_queue
 					WHERE status = 'done'
 					GROUP BY source_hash
 				) AS per_image",
@@ -455,13 +462,13 @@ final class Lighter_Images_Queue {
 
 	public static function clear_done(): int {
 		global $wpdb;
-		return (int) $wpdb->query( "DELETE FROM {$wpdb->prefix}lighter_images_queue WHERE status IN ('done','skipped')" );
+		return (int) $wpdb->query( "DELETE FROM {$wpdb->prefix}jaksar_converter_queue WHERE status IN ('done','skipped')" );
 	}
 
 	public static function retry_failed(): int {
 		global $wpdb;
 		return (int) $wpdb->query(
-			"UPDATE {$wpdb->prefix}lighter_images_queue SET status = 'pending', attempts = 0, last_error = NULL WHERE status = 'failed'"
+			"UPDATE {$wpdb->prefix}jaksar_converter_queue SET status = 'pending', attempts = 0, last_error = NULL WHERE status = 'failed'"
 		);
 	}
 
@@ -471,6 +478,6 @@ final class Lighter_Images_Queue {
 	 */
 	public static function reset_all(): int {
 		global $wpdb;
-		return (int) $wpdb->query( "DELETE FROM {$wpdb->prefix}lighter_images_queue" );
+		return (int) $wpdb->query( "DELETE FROM {$wpdb->prefix}jaksar_converter_queue" );
 	}
 }

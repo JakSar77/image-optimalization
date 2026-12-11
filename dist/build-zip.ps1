@@ -9,12 +9,12 @@ Add-Type -AssemblyName System.IO.Compression
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 
 $root    = Split-Path -Parent $PSScriptRoot
-$version = '2.0.1'
-$zipPath = Join-Path $PSScriptRoot "lighter-images-$version.zip"
-$pluginFolder = 'lighter-images'
+$version = '2.1.0'
+$zipPath = Join-Path $PSScriptRoot "jaksar-webp-avif-converter-$version.zip"
+$pluginFolder = 'jaksar-webp-avif-converter'
 
 $include = @(
-    'lighter-images.php',
+    'jaksar-webp-avif-converter.php',
     'uninstall.php',
     'readme.txt',
     'LICENSE',

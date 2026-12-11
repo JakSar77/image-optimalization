@@ -10,7 +10,7 @@ defined( 'ABSPATH' ) || exit;
  * A variant may go only while its source is there to be converted again, a source only while a variant stays behind.
  * When WordPress itself deletes the source, that is the end of the image and its variants leave with it.
  */
-final class Lighter_Images_Variants {
+final class Jaksar_Converter_Variants {
 
 	/** Formats the plugin generates; each one is also the suffix of its files. */
 	public const FORMATS = [ 'webp', 'avif' ];
@@ -47,7 +47,7 @@ final class Lighter_Images_Variants {
 			foreach ( self::FORMATS as $format ) {
 				$variant = self::path( $file, $format );
 
-				if ( ! Lighter_Images_Attachment_Guard::is_attachment( $variant ) ) {
+				if ( ! Jaksar_Converter_Attachment_Guard::is_attachment( $variant ) ) {
 					self::erase( $variant );
 				}
 			}
@@ -59,12 +59,13 @@ final class Lighter_Images_Variants {
 	/**
 	 * Deletes a source image on purpose and leaves its variants alone.
 	 *
-	 * Refuses while no usable variant would stay behind, so that a mistake of the caller cannot cost an image.
+	 * Refuses while no usable variant would stay behind, so that a mistake of the caller cannot cost an image. Refuses
+	 * as well for a file outside the uploads folder: the plugin never converted it, and has no business deleting it.
 	 *
 	 * @return bool True if the source is gone afterwards, no matter who deleted it.
 	 */
 	public static function delete_original( string $source ): bool {
-		if ( self::usable_formats( $source ) ) {
+		if ( Jaksar_Converter_Folders::contains( $source ) && self::usable_formats( $source ) ) {
 			self::erase( $source );
 		}
 
@@ -111,7 +112,7 @@ final class Lighter_Images_Variants {
 			&& 0 === strcasecmp( self::path( $source, $format ), $path )
 			&& self::is_convertible( $source )
 			&& ! is_dir( $path )
-			&& ! Lighter_Images_Attachment_Guard::is_attachment( $path );
+			&& ! Jaksar_Converter_Attachment_Guard::is_attachment( $path );
 	}
 
 	/**
@@ -191,13 +192,13 @@ final class Lighter_Images_Variants {
 
 	/** Neither the beginning of a file nor a different image that happens to have the name is a copy of the source. */
 	private static function is_usable( string $variant, string $format ): bool {
-		return Lighter_Images_Variant_File::is_complete( $variant, $format )
-			&& ! Lighter_Images_Attachment_Guard::is_attachment( $variant );
+		return Jaksar_Converter_Variant_File::is_complete( $variant, $format )
+			&& ! Jaksar_Converter_Attachment_Guard::is_attachment( $variant );
 	}
 
-	/** Only a source that can be converted again makes its variants expendable. */
+	/** Only a source that can be converted again makes its variants expendable, and the plugin converts only inside the uploads folder. */
 	private static function is_convertible( string $source ): bool {
-		return self::is_source_name( $source ) && self::has_content( $source );
+		return self::is_source_name( $source ) && self::has_content( $source ) && Jaksar_Converter_Folders::contains( $source );
 	}
 
 	/** Judges by the name alone, because the file itself may be gone already. */
@@ -224,7 +225,9 @@ final class Lighter_Images_Variants {
 	 * way, so what counts is only whether the file is still there afterwards.
 	 */
 	private static function erase( string $file ): bool {
-		if ( ! self::exists( $file ) || is_dir( $file ) ) {
+		// Every deletion of the plugin passes here, and none reaches beyond the uploads folder: a variant that an
+		// earlier version left elsewhere stays where it is.
+		if ( ! self::exists( $file ) || is_dir( $file ) || ! Jaksar_Converter_Folders::contains( $file ) ) {
 			return false;
 		}
 
@@ -234,7 +237,7 @@ final class Lighter_Images_Variants {
 			wp_delete_file( $file );
 		} catch ( Throwable $problem ) {
 			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- it ends here, so leave a trace.
-			error_log( sprintf( 'Lighter_Images_Variants could not delete %s: %s', $file, $problem->getMessage() ) );
+			error_log( sprintf( 'Jaksar_Converter_Variants could not delete %s: %s', $file, $problem->getMessage() ) );
 		} finally {
 			--self::$own_deletions;
 		}

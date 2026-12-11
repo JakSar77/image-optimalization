@@ -8,20 +8,20 @@ defined( 'ABSPATH' ) || exit;
  * polls these endpoints in a loop; each request does preflight + convert + status update
  * for exactly one queue row, then returns progress info.
  */
-final class Lighter_Images_Ajax_Worker {
+final class Jaksar_Converter_Ajax_Worker {
 
-	public const NONCE = 'lighter_images_ajax';
+	public const NONCE = 'jaksar_converter_ajax';
 
 	public static function register(): void {
-		add_action( 'wp_ajax_lighter_images_enqueue_media_library', [ __CLASS__, 'enqueue_media_library' ] );
-		add_action( 'wp_ajax_lighter_images_list_subdirs', [ __CLASS__, 'list_subdirs' ] );
-		add_action( 'wp_ajax_lighter_images_scan_folders', [ __CLASS__, 'scan_folders' ] );
-		add_action( 'wp_ajax_lighter_images_process_next', [ __CLASS__, 'process_next' ] );
-		add_action( 'wp_ajax_lighter_images_pause', [ __CLASS__, 'pause' ] );
-		add_action( 'wp_ajax_lighter_images_queue_stats', [ __CLASS__, 'queue_stats' ] );
-		add_action( 'wp_ajax_lighter_images_retry_failed', [ __CLASS__, 'retry_failed' ] );
-		add_action( 'wp_ajax_lighter_images_clear_done', [ __CLASS__, 'clear_done' ] );
-		add_action( 'wp_ajax_lighter_images_reset_all', [ __CLASS__, 'reset_all' ] );
+		add_action( 'wp_ajax_jaksar_converter_enqueue_media_library', [ __CLASS__, 'enqueue_media_library' ] );
+		add_action( 'wp_ajax_jaksar_converter_list_subdirs', [ __CLASS__, 'list_subdirs' ] );
+		add_action( 'wp_ajax_jaksar_converter_scan_folders', [ __CLASS__, 'scan_folders' ] );
+		add_action( 'wp_ajax_jaksar_converter_process_next', [ __CLASS__, 'process_next' ] );
+		add_action( 'wp_ajax_jaksar_converter_pause', [ __CLASS__, 'pause' ] );
+		add_action( 'wp_ajax_jaksar_converter_queue_stats', [ __CLASS__, 'queue_stats' ] );
+		add_action( 'wp_ajax_jaksar_converter_retry_failed', [ __CLASS__, 'retry_failed' ] );
+		add_action( 'wp_ajax_jaksar_converter_clear_done', [ __CLASS__, 'clear_done' ] );
+		add_action( 'wp_ajax_jaksar_converter_reset_all', [ __CLASS__, 'reset_all' ] );
 	}
 
 	/**
@@ -33,45 +33,45 @@ final class Lighter_Images_Ajax_Worker {
 
 		$folder = isset( $_POST['folder'] ) ? sanitize_text_field( wp_unslash( $_POST['folder'] ) ) : '#';
 
-		// The tree offers only folders whose names sanitizing leaves alone, see Lighter_Images_Folders::survives_round_trip().
+		// The tree offers only folders whose names sanitizing leaves alone, see Jaksar_Converter_Folders::survives_round_trip().
 		// A value that sanitizing changed did not come from it, and would point to another folder: "%2e%2e" to the root.
 		if ( isset( $_POST['folder'] ) && wp_slash( $folder ) !== $_POST['folder'] ) {
 			wp_send_json( [] );
 		}
 
-		wp_send_json( Lighter_Images_Folders::tree_response( $folder ) );
+		wp_send_json( Jaksar_Converter_Folders::tree_response( $folder ) );
 	}
 
 	/**
 	 * Recursively scan selected folders, enqueue every matching image × every enabled format.
-	 * Request param 'folders' is an array of relative paths.
+	 * Request param 'folders' is an array of paths relative to the uploads folder; any other folder resolves to nothing.
 	 */
 	public static function scan_folders(): void {
 		self::require_admin();
 		check_ajax_referer( self::NONCE );
 
 		$only_missing = ! empty( $_POST['only_missing'] );
-		$requested    = isset( $_POST['formats'] ) ? array_map( 'sanitize_key', (array) wp_unslash( $_POST['formats'] ) ) : (array) Lighter_Images_Settings::get( 'formats' );
-		$formats      = Lighter_Images_Settings::producible( $requested );
-		$allowed_ext  = (array) Lighter_Images_Settings::get( 'extensions' );
+		$requested    = isset( $_POST['formats'] ) ? array_map( 'sanitize_key', (array) wp_unslash( $_POST['formats'] ) ) : (array) Jaksar_Converter_Settings::get( 'formats' );
+		$formats      = Jaksar_Converter_Settings::producible( $requested );
+		$allowed_ext  = (array) Jaksar_Converter_Settings::get( 'extensions' );
 
 		if ( ! $formats ) {
-			wp_send_json_error( [ 'message' => __( 'No target formats selected.', 'lighter-images' ) ] );
+			wp_send_json_error( [ 'message' => __( 'No target formats selected.', 'jaksar-webp-avif-converter' ) ] );
 		}
 
 		$folders = isset( $_POST['folders'] ) ? map_deep( wp_unslash( $_POST['folders'] ), 'sanitize_text_field' ) : [];
 
-		// As in list_subdirs(): what sanitizing changed did not come from the tree. Lighter_Images_Folders::resolve()
+		// As in list_subdirs(): what sanitizing changed did not come from the tree. Jaksar_Converter_Folders::resolve()
 		// then decides whether a folder is acceptable.
 		if ( isset( $_POST['folders'] ) && wp_slash( $folders ) !== $_POST['folders'] ) {
-			wp_send_json_error( [ 'message' => __( 'Invalid folder.', 'lighter-images' ) ] );
+			wp_send_json_error( [ 'message' => __( 'Invalid folder.', 'jaksar-webp-avif-converter' ) ] );
 		}
 
 		$added   = 0;
 		$scanned = 0;
 
 		foreach ( array_filter( (array) $folders, 'is_string' ) as $relative ) {
-			$dir = Lighter_Images_Folders::resolve( $relative );
+			$dir = Jaksar_Converter_Folders::resolve( $relative );
 			if ( $dir === null ) {
 				continue;
 			}
@@ -81,7 +81,7 @@ final class Lighter_Images_Ajax_Worker {
 		wp_send_json_success( [
 			'added'   => $added,
 			'scanned' => $scanned,
-			'stats'   => Lighter_Images_Queue::stats(),
+			'stats'   => Jaksar_Converter_Queue::stats(),
 		] );
 	}
 
@@ -118,8 +118,10 @@ final class Lighter_Images_Ajax_Worker {
 				if ( $only_missing && file_exists( $path . '.' . $format ) ) {
 					continue;
 				}
-				Lighter_Images_Queue::enqueue( $path, $format );
-				$added++;
+				// 0: a link that leads out of the uploads folder, which the queue does not take.
+				if ( Jaksar_Converter_Queue::enqueue( $path, $format ) > 0 ) {
+					$added++;
+				}
 			}
 		}
 		return $added;
@@ -131,7 +133,7 @@ final class Lighter_Images_Ajax_Worker {
 	 */
 	private static function require_admin(): void {
 		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_send_json_error( [ 'message' => __( 'Permission denied.', 'lighter-images' ) ], 403 );
+			wp_send_json_error( [ 'message' => __( 'Permission denied.', 'jaksar-webp-avif-converter' ) ], 403 );
 		}
 	}
 
@@ -144,12 +146,12 @@ final class Lighter_Images_Ajax_Worker {
 		check_ajax_referer( self::NONCE );
 
 		$only_missing = ! empty( $_POST['only_missing'] );
-		$requested    = isset( $_POST['formats'] ) ? array_map( 'sanitize_key', (array) wp_unslash( $_POST['formats'] ) ) : (array) Lighter_Images_Settings::get( 'formats' );
-		$formats      = Lighter_Images_Settings::producible( $requested );
-		$allowed_ext  = (array) Lighter_Images_Settings::get( 'extensions' );
+		$requested    = isset( $_POST['formats'] ) ? array_map( 'sanitize_key', (array) wp_unslash( $_POST['formats'] ) ) : (array) Jaksar_Converter_Settings::get( 'formats' );
+		$formats      = Jaksar_Converter_Settings::producible( $requested );
+		$allowed_ext  = (array) Jaksar_Converter_Settings::get( 'extensions' );
 
 		if ( ! $formats ) {
-			wp_send_json_error( [ 'message' => __( 'No target formats selected.', 'lighter-images' ) ] );
+			wp_send_json_error( [ 'message' => __( 'No target formats selected.', 'jaksar-webp-avif-converter' ) ] );
 		}
 
 		$query = new WP_Query( [
@@ -193,15 +195,17 @@ final class Lighter_Images_Ajax_Worker {
 					if ( $only_missing && file_exists( $path . '.' . $format ) ) {
 						continue;
 					}
-					Lighter_Images_Queue::enqueue( $path, $format, (int) $attachment_id );
-					$added++;
+					// 0: the file lies outside the uploads folder, and the queue does not take it.
+					if ( Jaksar_Converter_Queue::enqueue( $path, $format, (int) $attachment_id ) > 0 ) {
+						$added++;
+					}
 				}
 			}
 		}
 
 		wp_send_json_success( [
 			'added' => $added,
-			'stats' => Lighter_Images_Queue::stats(),
+			'stats' => Jaksar_Converter_Queue::stats(),
 		] );
 	}
 
@@ -216,31 +220,31 @@ final class Lighter_Images_Ajax_Worker {
 		check_ajax_referer( self::NONCE );
 
 		if ( ! empty( $_POST['start'] ) ) {
-			Lighter_Images_Background::start();
-		} elseif ( Lighter_Images_Background::is_paused() ) {
+			Jaksar_Converter_Background::start();
+		} elseif ( Jaksar_Converter_Background::is_paused() ) {
 			wp_send_json_success( [
 				'idle'   => true,
 				'paused' => true,
-				'stats'  => Lighter_Images_Queue::stats(),
+				'stats'  => Jaksar_Converter_Queue::stats(),
 			] );
 		}
 
-		Lighter_Images_Background::browser_at_work();
+		Jaksar_Converter_Background::browser_at_work();
 
-		$row = Lighter_Images_Queue::claim_next();
+		$row = Jaksar_Converter_Queue::claim_next();
 		if ( ! $row ) {
-			Lighter_Images_Background::browser_done();
+			Jaksar_Converter_Background::browser_done();
 			wp_send_json_success( [
 				'idle'  => true,
-				'stats' => Lighter_Images_Queue::stats(),
+				'stats' => Jaksar_Converter_Queue::stats(),
 			] );
 		}
 
-		Lighter_Images_Background::browser_converts( (int) $row['id'] );
+		Jaksar_Converter_Background::browser_converts( (int) $row['id'] );
 
 		$path = (string) $row['source_path'];
 
-		$outcome = Lighter_Images_Conversion::process( $row );
+		$outcome = Jaksar_Converter_Conversion::process( $row );
 
 		wp_send_json_success( [
 			'idle'    => false,
@@ -248,9 +252,9 @@ final class Lighter_Images_Ajax_Worker {
 			'path'    => $path,
 			'format'  => (string) $row['target_format'],
 			'outcome' => $outcome,
-			'reason'  => 'done' === $outcome ? '' : Lighter_Images_Queue::last_error( (int) $row['id'] ),
-			'stats'   => Lighter_Images_Queue::stats(),
-			'savings' => Lighter_Images_Queue::total_savings(),
+			'reason'  => 'done' === $outcome ? '' : Jaksar_Converter_Queue::last_error( (int) $row['id'] ),
+			'stats'   => Jaksar_Converter_Queue::stats(),
+			'savings' => Jaksar_Converter_Queue::total_savings(),
 		] );
 	}
 
@@ -260,41 +264,41 @@ final class Lighter_Images_Ajax_Worker {
 	public static function pause(): void {
 		self::require_admin();
 		check_ajax_referer( self::NONCE );
-		Lighter_Images_Background::pause();
-		wp_send_json_success( [ 'stats' => Lighter_Images_Queue::stats() ] );
+		Jaksar_Converter_Background::pause();
+		wp_send_json_success( [ 'stats' => Jaksar_Converter_Queue::stats() ] );
 	}
 
 	public static function queue_stats(): void {
 		self::require_admin();
 		check_ajax_referer( self::NONCE );
-		$stats = Lighter_Images_Queue::stats();
+		$stats = Jaksar_Converter_Queue::stats();
 		wp_send_json_success( [
 			'stats'      => $stats,
-			'savings'    => Lighter_Images_Queue::total_savings(),
-			'background' => Lighter_Images_Background::is_running( $stats ),
+			'savings'    => Jaksar_Converter_Queue::total_savings(),
+			'background' => Jaksar_Converter_Background::is_running( $stats ),
 		] );
 	}
 
 	public static function retry_failed(): void {
 		self::require_admin();
 		check_ajax_referer( self::NONCE );
-		$n = Lighter_Images_Queue::retry_failed();
-		Lighter_Images_Background::wake_for_urgent();
-		wp_send_json_success( [ 'retried' => $n, 'stats' => Lighter_Images_Queue::stats() ] );
+		$n = Jaksar_Converter_Queue::retry_failed();
+		Jaksar_Converter_Background::wake_for_urgent();
+		wp_send_json_success( [ 'retried' => $n, 'stats' => Jaksar_Converter_Queue::stats() ] );
 	}
 
 	public static function clear_done(): void {
 		self::require_admin();
 		check_ajax_referer( self::NONCE );
-		$n = Lighter_Images_Queue::clear_done();
-		wp_send_json_success( [ 'cleared' => $n, 'stats' => Lighter_Images_Queue::stats() ] );
+		$n = Jaksar_Converter_Queue::clear_done();
+		wp_send_json_success( [ 'cleared' => $n, 'stats' => Jaksar_Converter_Queue::stats() ] );
 	}
 
 	public static function reset_all(): void {
 		self::require_admin();
 		check_ajax_referer( self::NONCE );
-		Lighter_Images_Queue::reset_all();
-		Lighter_Images_Background::reset();
-		wp_send_json_success( [ 'stats' => Lighter_Images_Queue::stats() ] );
+		Jaksar_Converter_Queue::reset_all();
+		Jaksar_Converter_Background::reset();
+		wp_send_json_success( [ 'stats' => Jaksar_Converter_Queue::stats() ] );
 	}
 }

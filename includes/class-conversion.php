@@ -3,7 +3,7 @@ declare( strict_types=1 );
 
 defined( 'ABSPATH' ) || exit;
 
-final class Lighter_Images_Conversion {
+final class Jaksar_Converter_Conversion {
 
 	private const MEMORY_LIMIT = '1024M';
 
@@ -26,11 +26,11 @@ final class Lighter_Images_Conversion {
 			$result = self::convert( $path, $format );
 		} catch ( Throwable $problem ) {
 			// Other plugins take part in a conversion. Whatever they throw must not end the whole run.
-			$result = Lighter_Images_Converter_Result::fail( 'uncaught: ' . $problem->getMessage() );
+			$result = Jaksar_Converter_Converter_Result::fail( 'uncaught: ' . $problem->getMessage() );
 		}
 
 		if ( $result->success ) {
-			Lighter_Images_Queue::mark_done( $id, $result->size_before, $result->size_after );
+			Jaksar_Converter_Queue::mark_done( $id, $result->size_before, $result->size_after );
 
 			// Here, so that WP-Cron and WP-CLI keep to the setting as well, not only the Bulk Convert tab.
 			if ( $may_delete_original ) {
@@ -42,62 +42,74 @@ final class Lighter_Images_Conversion {
 
 		if ( null !== $result->skipped_reason ) {
 			if ( $result->refused ) {
-				Lighter_Images_Variants::delete_for_rebuild( $path, [ $format ] );
+				Jaksar_Converter_Variants::delete_for_rebuild( $path, [ $format ] );
 			}
 
-			Lighter_Images_Queue::mark_skipped( $id, $result->skipped_reason );
+			Jaksar_Converter_Queue::mark_skipped( $id, $result->skipped_reason );
 
 			return 'skipped';
 		}
 
-		Lighter_Images_Queue::mark_failed( $id, (string) $result->error, $result->final ? Lighter_Images_Queue::MAX_ATTEMPTS : (int) $row['attempts'] );
-		Lighter_Images_Logger::error( (string) $result->error, $path, $format );
+		Jaksar_Converter_Queue::mark_failed( $id, (string) $result->error, $result->final ? Jaksar_Converter_Queue::MAX_ATTEMPTS : (int) $row['attempts'] );
+		Jaksar_Converter_Logger::error( (string) $result->error, $path, $format );
 
 		return 'failed';
 	}
 
-	private static function convert( string $path, string $format ): Lighter_Images_Converter_Result {
+	private static function convert( string $path, string $format ): Jaksar_Converter_Converter_Result {
+		// Before anything reads the file. A row that an earlier version queued for a theme or plugin folder ends here:
+		// skipped, not refused, which would delete the variants that are there.
+		if ( ! Jaksar_Converter_Folders::contains( $path ) ) {
+			return Jaksar_Converter_Converter_Result::skipped( 'outside the uploads folder; the plugin only converts images inside it' );
+		}
+
+		// An upload of its own has the name of the converted copy. It is left alone (see the attachment guard), which is
+		// no failure of the conversion: a skip, so that the row is not tried again.
+		if ( Jaksar_Converter_Attachment_Guard::is_attachment( Jaksar_Converter_Variants::path( $path, $format ) ) ) {
+			return Jaksar_Converter_Converter_Result::skipped( 'an uploaded file already has the name of the converted copy' );
+		}
+
 		// First, so that the memory check counts with the room the conversion will have. Checked against the limit
 		// from before, an image that fits once the limit is raised was skipped.
 		self::extend_limits();
 
-		$check = Lighter_Images_Preflight::check_image( $path );
+		$check = Jaksar_Converter_Preflight::check_image( $path );
 
 		if ( ! $check['ok'] ) {
-			Lighter_Images_Logger::info( 'skip: ' . $check['reason'], $path, $format );
+			Jaksar_Converter_Logger::info( 'skip: ' . $check['reason'], $path, $format );
 
 			return $check['refused']
-				? Lighter_Images_Converter_Result::refused( $check['reason'] )
-				: Lighter_Images_Converter_Result::skipped( $check['reason'] );
+				? Jaksar_Converter_Converter_Result::refused( $check['reason'] )
+				: Jaksar_Converter_Converter_Result::skipped( $check['reason'] );
 		}
 
 		$converter = self::pick_converter( $format );
 
 		if ( null === $converter ) {
-			return Lighter_Images_Converter_Result::fail( "no converter supports {$format}", true );
+			return Jaksar_Converter_Converter_Result::fail( "no converter supports {$format}", true );
 		}
 
-		$quality = (int) Lighter_Images_Settings::get( 'webp' === $format ? 'webp_quality' : 'avif_quality' );
-		$quality = (int) apply_filters( 'lighter_images_quality', $quality, $format, $path );
+		$quality = (int) Jaksar_Converter_Settings::get( 'webp' === $format ? 'webp_quality' : 'avif_quality' );
+		$quality = (int) apply_filters( 'jaksar_converter_quality', $quality, $format, $path );
 
-		do_action( 'lighter_images_before_convert', $path, $format );
+		do_action( 'jaksar_converter_before_convert', $path, $format );
 
 		$result = $converter->convert( $path, $format, $quality, $check['profile'] );
 
-		do_action( 'lighter_images_after_convert', $result, $path, $format );
+		do_action( 'jaksar_converter_after_convert', $result, $path, $format );
 
 		if ( $result->refused ) {
-			Lighter_Images_Logger::info( 'skip: ' . $result->skipped_reason, $path, $format );
+			Jaksar_Converter_Logger::info( 'skip: ' . $result->skipped_reason, $path, $format );
 
 			// This converter cannot keep the profile, but an earlier conversion with another one may have. Its copy stays.
 			if ( self::has_faithful_copy( $path, $format, $check['profile'] ) ) {
-				return Lighter_Images_Converter_Result::skipped( $result->skipped_reason . '; the copy made before keeps the profile and stays' );
+				return Jaksar_Converter_Converter_Result::skipped( $result->skipped_reason . '; the copy made before keeps the profile and stays' );
 			}
 		}
 
 		$rejected = $result->success ? self::reject_if_not_smaller( $result ) : null;
 
-		return null === $rejected ? $result : Lighter_Images_Converter_Result::skipped( $rejected );
+		return null === $rejected ? $result : Jaksar_Converter_Converter_Result::skipped( $rejected );
 	}
 
 	/**
@@ -107,20 +119,21 @@ final class Lighter_Images_Conversion {
 	 * @param int    $attachment_id Attachment the file belongs to, 0 when none.
 	 */
 	public static function delete_original_if_wanted( string $path, int $attachment_id = 0 ): void {
-		if ( ! Lighter_Images_Settings::get( 'delete_originals' ) ) {
+		// Whatever a caller passes, a file outside the uploads folder is never deleted.
+		if ( ! Jaksar_Converter_Settings::get( 'delete_originals' ) || ! Jaksar_Converter_Folders::contains( $path ) ) {
 			return;
 		}
 
-		$formats = Lighter_Images_Settings::formats();
+		$formats = Jaksar_Converter_Settings::formats();
 
 		// Only once the image can be served in every format the server writes without it. A file that is already there
 		// does not count as long as its own conversion is not done: the image may have been replaced since. Nor may a
 		// copy in a format the rules still serve, but the server can no longer write, show what the image used to be.
-		if ( Lighter_Images_Variants::all_present( $path, $formats )
-			&& Lighter_Images_Queue::is_finished( $path, $formats )
-			&& ! Lighter_Images_Variants::any_unusable( $path, (array) Lighter_Images_Settings::get( 'formats' ) )
+		if ( Jaksar_Converter_Variants::all_present( $path, $formats )
+			&& Jaksar_Converter_Queue::is_finished( $path, $formats )
+			&& ! Jaksar_Converter_Variants::any_unusable( $path, (array) Jaksar_Converter_Settings::get( 'formats' ) )
 			&& ! self::sizes_still_coming( $path, $attachment_id ) ) {
-			Lighter_Images_Variants::delete_original( $path );
+			Jaksar_Converter_Variants::delete_original( $path );
 		}
 	}
 
@@ -161,17 +174,17 @@ final class Lighter_Images_Conversion {
 	 */
 	private static function has_faithful_copy( string $path, string $format, string $profile ): bool {
 		return '' !== $profile
-			&& Lighter_Images_Variants::all_present( $path, [ $format ] )
-			&& Lighter_Images_Color_Profile::is_in( Lighter_Images_Variants::path( $path, $format ), $profile );
+			&& Jaksar_Converter_Variants::all_present( $path, [ $format ] )
+			&& Jaksar_Converter_Color_Profile::is_in( Jaksar_Converter_Variants::path( $path, $format ), $profile );
 	}
 
 	/**
 	 * Imagick copes better with big files, so it comes first unless the settings name the other one.
 	 */
-	private static function pick_converter( string $format ): ?Lighter_Images_Converter {
-		$converters = [ new Lighter_Images_Imagick_Converter(), new Lighter_Images_GD_Converter() ];
+	private static function pick_converter( string $format ): ?Jaksar_Converter_Converter {
+		$converters = [ new Jaksar_Converter_Imagick_Converter(), new Jaksar_Converter_GD_Converter() ];
 
-		if ( 'gd' === Lighter_Images_Settings::get( 'method' ) ) {
+		if ( 'gd' === Jaksar_Converter_Settings::get( 'method' ) ) {
 			$converters = array_reverse( $converters );
 		}
 
@@ -200,13 +213,14 @@ final class Lighter_Images_Conversion {
 	/**
 	 * Drops an output that saves nothing and returns the reason for the queue, or null if it is kept.
 	 */
-	private static function reject_if_not_smaller( Lighter_Images_Converter_Result $result ): ?string {
-		if ( $result->size_after < $result->size_before || ! Lighter_Images_Settings::get( 'skip_larger' ) ) {
+	private static function reject_if_not_smaller( Jaksar_Converter_Converter_Result $result ): ?string {
+		if ( $result->size_after < $result->size_before || ! Jaksar_Converter_Settings::get( 'skip_larger' ) ) {
 			return null;
 		}
 
-		// The file may be gone already, or the converter never wrote one.
-		if ( null !== $result->output_path && is_file( $result->output_path ) ) {
+		// The file may be gone already, or the converter never wrote one. It is the one the converter has just published,
+		// so it lies inside the uploads folder; checked all the same, because this deletes.
+		if ( null !== $result->output_path && is_file( $result->output_path ) && Jaksar_Converter_Folders::contains( $result->output_path ) ) {
 			wp_delete_file( $result->output_path );
 		}
 

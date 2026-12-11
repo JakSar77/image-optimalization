@@ -11,7 +11,7 @@ defined( 'ABSPATH' ) || exit;
  * GD and Imagick would turn them into a still picture. Only the structure of the file is read for that, never its pixels,
  * and the content decides, because file extensions lie.
  */
-final class Lighter_Images_Animation {
+final class Jaksar_Converter_Animation {
 
 	private const PNG_SIGNATURE = "\x89PNG\r\n\x1a\n";
 

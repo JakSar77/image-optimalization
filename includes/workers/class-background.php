@@ -9,15 +9,15 @@ defined( 'ABSPATH' ) || exit;
  * It holds back while a Bulk Convert tab is at work, takes over when that tab is closed, and leaves the rows of the bulk
  * run alone after somebody has pressed Pause.
  */
-final class Lighter_Images_Background {
+final class Jaksar_Converter_Background {
 
-	public const HOOK = 'lighter_images_cron_tick';
+	public const HOOK = 'jaksar_converter_cron_tick';
 
-	private const OPTION_PAUSED = 'lighter_images_paused';
+	private const OPTION_PAUSED = 'jaksar_converter_paused';
 
-	private const OPTION_BROWSER = 'lighter_images_browser_seen';
+	private const OPTION_BROWSER = 'jaksar_converter_browser_seen';
 
-	private const OPTION_ROW = 'lighter_images_browser_row';
+	private const OPTION_ROW = 'jaksar_converter_browser_row';
 
 	/** Seconds of work per call, well below the usual time limits. */
 	private const BUDGET = 25;
@@ -26,7 +26,7 @@ final class Lighter_Images_Background {
 	private const INTERVAL = 60;
 
 	/** When rows of a worker that died are free again. */
-	private const RECOVERY = Lighter_Images_Queue::PROCESSING_TIMEOUT + self::INTERVAL;
+	private const RECOVERY = Jaksar_Converter_Queue::PROCESSING_TIMEOUT + self::INTERVAL;
 
 	public static function register(): void {
 		add_action( self::HOOK, [ self::class, 'tick' ] );
@@ -42,13 +42,13 @@ final class Lighter_Images_Background {
 		self::schedule( self::RECOVERY );
 
 		while ( ! self::is_browser_at_work() && microtime( true ) < $end ) {
-			$row = Lighter_Images_Queue::claim_next( self::is_paused() );
+			$row = Jaksar_Converter_Queue::claim_next( self::is_paused() );
 
 			if ( null === $row ) {
 				break;
 			}
 
-			Lighter_Images_Conversion::process( $row );
+			Jaksar_Converter_Conversion::process( $row );
 		}
 
 		self::settle();
@@ -69,7 +69,7 @@ final class Lighter_Images_Background {
 	 * Rows of uploads and of Regenerate do not wait for Start, not even after Pause.
 	 */
 	public static function wake_for_urgent(): void {
-		if ( Lighter_Images_Queue::has_urgent() ) {
+		if ( Jaksar_Converter_Queue::has_urgent() ) {
 			self::wake( 30 );
 		}
 	}
@@ -121,12 +121,12 @@ final class Lighter_Images_Background {
 	 * Decides when the next call is due, if at all.
 	 */
 	private static function settle(): void {
-		$stats   = Lighter_Images_Queue::stats();
-		$waiting = self::is_paused() ? Lighter_Images_Queue::has_urgent() : $stats[ Lighter_Images_Queue::STATUS_PENDING ] > 0;
+		$stats   = Jaksar_Converter_Queue::stats();
+		$waiting = self::is_paused() ? Jaksar_Converter_Queue::has_urgent() : $stats[ Jaksar_Converter_Queue::STATUS_PENDING ] > 0;
 
 		if ( $waiting ) {
 			self::schedule( self::INTERVAL );
-		} elseif ( $stats[ Lighter_Images_Queue::STATUS_PROCESSING ] > 0 ) {
+		} elseif ( $stats[ Jaksar_Converter_Queue::STATUS_PROCESSING ] > 0 ) {
 			// Another worker has them, and it may have died.
 			self::schedule( self::RECOVERY );
 		} else {
@@ -140,7 +140,7 @@ final class Lighter_Images_Background {
 	 * @param array<string,int> $stats Counts of the queue.
 	 */
 	public static function is_running( array $stats ): bool {
-		return $stats[ Lighter_Images_Queue::STATUS_PENDING ] > 0 && false !== wp_next_scheduled( self::HOOK ) && ! self::is_paused();
+		return $stats[ Jaksar_Converter_Queue::STATUS_PENDING ] > 0 && false !== wp_next_scheduled( self::HOOK ) && ! self::is_paused();
 	}
 
 	public static function is_paused(): bool {
@@ -174,7 +174,7 @@ final class Lighter_Images_Background {
 
 		$row = (int) self::read( self::OPTION_ROW );
 
-		return $row > 0 && Lighter_Images_Queue::is_in_work( $row );
+		return $row > 0 && Jaksar_Converter_Queue::is_in_work( $row );
 	}
 
 	/** Moves the next call there, because WordPress refuses a second one that is less than ten minutes away. */

@@ -3,7 +3,7 @@ declare( strict_types=1 );
 
 defined( 'ABSPATH' ) || exit;
 
-final class Lighter_Images_Tab_Queue {
+final class Jaksar_Converter_Tab_Queue {
 
 	public function render(): void {
 		// Only filters the list, and only by one of the statuses below.
@@ -12,21 +12,21 @@ final class Lighter_Images_Tab_Queue {
 			$filter = '';
 		}
 
-		$stats = Lighter_Images_Queue::stats();
-		$rows  = Lighter_Images_Queue::recent( $filter, 200 );
-		$base  = admin_url( 'upload.php?page=lighter-images&tab=queue' );
+		$stats = Jaksar_Converter_Queue::stats();
+		$rows  = Jaksar_Converter_Queue::recent( $filter, 200 );
+		$base  = admin_url( 'upload.php?page=jaksar-webp-avif-converter&tab=queue' );
 
 		$filters = [
-			''           => __( 'All', 'lighter-images' ),
-			'pending'    => __( 'Pending', 'lighter-images' ),
-			'processing' => __( 'Processing', 'lighter-images' ),
-			'done'       => __( 'Done', 'lighter-images' ),
-			'skipped'    => __( 'Skipped', 'lighter-images' ),
-			'failed'     => __( 'Failed', 'lighter-images' ),
+			''           => __( 'All', 'jaksar-webp-avif-converter' ),
+			'pending'    => __( 'Pending', 'jaksar-webp-avif-converter' ),
+			'processing' => __( 'Processing', 'jaksar-webp-avif-converter' ),
+			'done'       => __( 'Done', 'jaksar-webp-avif-converter' ),
+			'skipped'    => __( 'Skipped', 'jaksar-webp-avif-converter' ),
+			'failed'     => __( 'Failed', 'jaksar-webp-avif-converter' ),
 		];
 		?>
 		<div class="io-card">
-			<h3 class="io-card__title"><span class="dashicons dashicons-list-view" aria-hidden="true"></span><?php esc_html_e( 'Queue rows', 'lighter-images' ); ?></h3>
+			<h3 class="io-card__title"><span class="dashicons dashicons-list-view" aria-hidden="true"></span><?php esc_html_e( 'Queue rows', 'jaksar-webp-avif-converter' ); ?></h3>
 
 			<div class="io-filters">
 				<?php foreach ( $filters as $key => $label ) :
@@ -42,26 +42,26 @@ final class Lighter_Images_Tab_Queue {
 			</div>
 
 			<p>
-				<button type="button" class="button" id="lighter-images-retry-failed"><?php esc_html_e( 'Retry failed', 'lighter-images' ); ?></button>
-				<button type="button" class="button" id="lighter-images-clear-done"><?php esc_html_e( 'Clear done & skipped', 'lighter-images' ); ?></button>
-				<button type="button" class="button button-link-delete" id="lighter-images-reset-all"><?php esc_html_e( 'Reset whole queue', 'lighter-images' ); ?></button>
+				<button type="button" class="button" id="jaksar-converter-retry-failed"><?php esc_html_e( 'Retry failed', 'jaksar-webp-avif-converter' ); ?></button>
+				<button type="button" class="button" id="jaksar-converter-clear-done"><?php esc_html_e( 'Clear done & skipped', 'jaksar-webp-avif-converter' ); ?></button>
+				<button type="button" class="button button-link-delete" id="jaksar-converter-reset-all"><?php esc_html_e( 'Reset whole queue', 'jaksar-webp-avif-converter' ); ?></button>
 			</p>
 
 			<table class="widefat striped io-queue-table">
 				<thead>
 					<tr>
-						<th style="width:60px"><?php esc_html_e( 'ID', 'lighter-images' ); ?></th>
-						<th><?php esc_html_e( 'File', 'lighter-images' ); ?></th>
-						<th style="width:70px"><?php esc_html_e( 'Fmt', 'lighter-images' ); ?></th>
-						<th style="width:110px"><?php esc_html_e( 'Status', 'lighter-images' ); ?></th>
-						<th style="width:60px"><?php esc_html_e( 'Tries', 'lighter-images' ); ?></th>
-						<th style="width:180px"><?php esc_html_e( 'Size before → after', 'lighter-images' ); ?></th>
-						<th><?php esc_html_e( 'Message', 'lighter-images' ); ?></th>
+						<th style="width:60px"><?php esc_html_e( 'ID', 'jaksar-webp-avif-converter' ); ?></th>
+						<th><?php esc_html_e( 'File', 'jaksar-webp-avif-converter' ); ?></th>
+						<th style="width:70px"><?php esc_html_e( 'Fmt', 'jaksar-webp-avif-converter' ); ?></th>
+						<th style="width:110px"><?php esc_html_e( 'Status', 'jaksar-webp-avif-converter' ); ?></th>
+						<th style="width:60px"><?php esc_html_e( 'Tries', 'jaksar-webp-avif-converter' ); ?></th>
+						<th style="width:180px"><?php esc_html_e( 'Size before → after', 'jaksar-webp-avif-converter' ); ?></th>
+						<th><?php esc_html_e( 'Message', 'jaksar-webp-avif-converter' ); ?></th>
 					</tr>
 				</thead>
 				<tbody>
 					<?php if ( ! $rows ) : ?>
-						<tr><td colspan="7"><em><?php esc_html_e( 'Nothing in this filter.', 'lighter-images' ); ?></em></td></tr>
+						<tr><td colspan="7"><em><?php esc_html_e( 'Nothing in this filter.', 'jaksar-webp-avif-converter' ); ?></em></td></tr>
 					<?php else : ?>
 						<?php foreach ( $rows as $r ) : ?>
 							<tr>
@@ -96,9 +96,14 @@ final class Lighter_Images_Tab_Queue {
 	}
 
 	private static function shorten_path( string $path ): string {
-		$path = wp_normalize_path( $path );
+		$path    = wp_normalize_path( $path );
+		$uploads = wp_get_upload_dir();
 		// Paths from the Media Library are stored as WordPress spells them, paths from a folder scan are real paths.
-		foreach ( [ Lighter_Images_Folders::root(), wp_normalize_path( ABSPATH ) ] as $root ) {
+		foreach ( [ Jaksar_Converter_Folders::root(), wp_normalize_path( (string) ( $uploads['basedir'] ?? '' ) ) ] as $root ) {
+			// Without an uploads folder there is nothing to strip, and "/" would cut the first slash of every path.
+			if ( '' === $root ) {
+				continue;
+			}
 			$root = trailingslashit( $root );
 			if ( strpos( $path, $root ) === 0 ) {
 				return (string) substr( $path, strlen( $root ) );

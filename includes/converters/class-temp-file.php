@@ -8,8 +8,12 @@ defined( 'ABSPATH' ) || exit;
  *
  * Whatever happens in between (a full disk, an encoder error, a killed request), there is never half a file under the
  * name the web server looks for, and a good file from an earlier conversion stays as it was.
+ *
+ * It is made beside the file it becomes, because rename() replaces a file in one step only within one directory (and
+ * one file system). That directory has to be inside the uploads folder: create(), publish() and sweep() touch nothing
+ * anywhere else, see Jaksar_Converter_Folders::contains().
  */
-final class Lighter_Images_Temp_File {
+final class Jaksar_Converter_Temp_File {
 
 	/** File in progress: a fatal error skips finally, the shutdown handler does not. */
 	private static string $pending = '';
@@ -20,7 +24,7 @@ final class Lighter_Images_Temp_File {
 	private static bool $guarded = false;
 
 	/** WP-Cron event that looks through a folder in which a worker died, see sweep_later(). */
-	public const SWEEP_HOOK = 'lighter_images_sweep_temp';
+	public const SWEEP_HOOK = 'jaksar_converter_sweep_temp';
 
 	/** A file that nobody has written to for this long has no worker any more: no conversion takes nearly as long. */
 	private const ABANDONED = 12 * HOUR_IN_SECONDS;
@@ -31,12 +35,16 @@ final class Lighter_Images_Temp_File {
 
 	/**
 	 * Creates the empty file. In the directory of the target, because only there rename() is atomic, and before the
-	 * source is read, see publish().
+	 * source is read, see publish(). Never outside the uploads folder: this is the first file the plugin writes.
 	 *
-	 * @throws RuntimeException If the directory cannot be written to.
+	 * @throws RuntimeException If the directory is not inside the uploads folder or cannot be written to.
 	 */
 	public static function create( string $directory ): string {
-		$path = $directory . '/.lighter-images-' . bin2hex( random_bytes( 8 ) ) . '.tmp';
+		if ( ! Jaksar_Converter_Folders::contains( $directory ) ) {
+			throw new RuntimeException( 'the target directory is outside the uploads folder, where the plugin writes all its files.' );
+		}
+
+		$path = $directory . '/.jaksar-converter-' . bin2hex( random_bytes( 8 ) ) . '.tmp';
 
 		// fopen() applies the umask (tempnam() would force 0600), mode x refuses to reuse an existing file.
 		$handle = @fopen( $path, 'x' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen
@@ -67,16 +75,24 @@ final class Lighter_Images_Temp_File {
 	 * died in that time are still older than ABANDONED by then.
 	 */
 	public static function sweep_later( string $directory ): void {
-		wp_schedule_single_event( time() + DAY_IN_SECONDS, self::SWEEP_HOOK, [ $directory ] );
+		// A row of an earlier version may name a folder elsewhere; the plugin leaves that alone.
+		if ( Jaksar_Converter_Folders::contains( $directory ) ) {
+			wp_schedule_single_event( time() + DAY_IN_SECONDS, self::SWEEP_HOOK, [ $directory ] );
+		}
 	}
 
 	/**
-	 * Removes the files in the folder that nobody has written to for a long time.
+	 * Removes the files in the folder that nobody has written to for a long time. Does nothing unless the folder is
+	 * inside the uploads folder: an event that an earlier version scheduled may name any other.
 	 *
 	 * @param mixed $directory As the event was scheduled.
 	 */
 	public static function sweep( $directory ): void {
-		$handle = is_string( $directory ) ? @opendir( $directory ) : false;
+		if ( ! is_string( $directory ) || ! Jaksar_Converter_Folders::contains( $directory ) ) {
+			return;
+		}
+
+		$handle = @opendir( $directory );
 
 		if ( ! $handle ) {
 			return;
@@ -84,7 +100,7 @@ final class Lighter_Images_Temp_File {
 
 		// Not glob(), which would read brackets in the name of the folder as a pattern.
 		for ( $name = readdir( $handle ); false !== $name; $name = readdir( $handle ) ) {
-			if ( 0 !== strpos( $name, '.lighter-images-' ) || '.tmp' !== substr( $name, -4 ) ) {
+			if ( 0 !== strpos( $name, '.jaksar-converter-' ) || '.tmp' !== substr( $name, -4 ) ) {
 				continue;
 			}
 
@@ -106,11 +122,14 @@ final class Lighter_Images_Temp_File {
 	 * and does not count as a copy of it.
 	 */
 	public static function publish( string $target ): bool {
-		// An image uploaded under the name of a converted file is not ours to replace.
-		if ( '' === self::$pending || Lighter_Images_Attachment_Guard::is_attachment( $target ) ) {
+		// An image uploaded under the name of a converted file is not ours to replace. Nor is anything outside the
+		// uploads folder, although create() has refused to make the file there already.
+		if ( '' === self::$pending || ! Jaksar_Converter_Folders::contains( $target ) || Jaksar_Converter_Attachment_Guard::is_attachment( $target ) ) {
 			return false;
 		}
 
+		// The file was made by create(), so it lies in the uploads folder, and so does its target: this touches no
+		// file anywhere else.
 		@touch( self::$pending, self::$started ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_touch
 
 		// WP_Filesystem::move() would delete the target first, rename() replaces it in one step.

@@ -9,9 +9,9 @@ defined( 'ABSPATH' ) || exit;
  *  2. Per-image check — estimate decoded memory before touching the file, so big images don't crash PHP, and leave
  *     alone what a copy could not look like.
  */
-final class Lighter_Images_Preflight {
+final class Jaksar_Converter_Preflight {
 
-	private const CAPS_OPTION = 'lighter_images_capabilities';
+	private const CAPS_OPTION = 'jaksar_converter_capabilities';
 
 	/**
 	 * @return array<string,mixed>
@@ -94,7 +94,7 @@ final class Lighter_Images_Preflight {
 		}
 
 		$info    = @getimagesize( $path );
-		$profile = Lighter_Images_Color_Profile::of( $path );
+		$profile = Jaksar_Converter_Color_Profile::of( $path );
 		$refusal = self::refusal( $path, is_array( $info ) ? $info : [], $profile );
 
 		// Comes first: whatever else there is to say about the image, a copy that looks different must not stay.
@@ -102,13 +102,13 @@ final class Lighter_Images_Preflight {
 			return array_merge( $verdict, [ 'reason' => $refusal, 'refused' => true ] );
 		}
 
-		if ( ! Lighter_Images_Color_Profile::is_expendable( $profile ) ) {
+		if ( ! Jaksar_Converter_Color_Profile::is_expendable( $profile ) ) {
 			$verdict['profile'] = $profile;
 		}
 
 		$size_mb      = filesize( $path ) / 1048576;
-		$max_source   = (int) Lighter_Images_Settings::get( 'max_source_mb' );
-		$force_large  = (bool) Lighter_Images_Settings::get( 'force_large' );
+		$max_source   = (int) Jaksar_Converter_Settings::get( 'max_source_mb' );
+		$force_large  = (bool) Jaksar_Converter_Settings::get( 'force_large' );
 		if ( ! $force_large && $size_mb > $max_source ) {
 			return array_merge( $verdict, [ 'reason' => sprintf( 'source file is %.1f MB, limit is %d MB', $size_mb, $max_source ) ] );
 		}
@@ -153,7 +153,7 @@ final class Lighter_Images_Preflight {
 	 * @param array<int|string,mixed> $info What getimagesize() says about it.
 	 */
 	private static function refusal( string $path, array $info, string $profile ): string {
-		if ( Lighter_Images_Animation::is_animated( $path ) ) {
+		if ( Jaksar_Converter_Animation::is_animated( $path ) ) {
 			return 'animated image, a copy would stand still';
 		}
 
@@ -161,7 +161,7 @@ final class Lighter_Images_Preflight {
 			return 'CMYK image, the colours of a copy would change';
 		}
 
-		if ( ! Lighter_Images_Color_Profile::is_expendable( $profile ) && ! Lighter_Images_Color_Profile::is_portable( $profile ) ) {
+		if ( ! Jaksar_Converter_Color_Profile::is_expendable( $profile ) && ! Jaksar_Converter_Color_Profile::is_portable( $profile ) ) {
 			return 'the colour profile of this image does not fit into a copy, its colours would change';
 		}
 
@@ -178,25 +178,20 @@ final class Lighter_Images_Preflight {
 			if ( ! $img ) {
 				return false;
 			}
-			$tmp = wp_tempnam( 'lighter-images-probe' );
-			$ok  = false;
+			$ok    = false;
+			$bytes = '';
+			// Encoded into the output buffer, not into a file: the probe writes nothing to disk.
+			ob_start();
 			try {
-				if ( $format === 'webp' ) {
-					$ok = @imagewebp( $img, $tmp, 80 );
-				} elseif ( $format === 'avif' ) {
-					$ok = @imageavif( $img, $tmp, 60 );
-				}
+				$ok = ( 'webp' === $format ) ? @imagewebp( $img, null, 80 ) : @imageavif( $img, null, 60 ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- A missing codec is the answer, not an error to print.
 			} finally {
+				$bytes = (string) ob_get_clean();
 				// Newer versions free it on their own, and PHP 8.5 reports the function as deprecated.
 				if ( PHP_VERSION_ID < 80000 ) {
 					imagedestroy( $img );
 				}
 			}
-			$size = is_file( $tmp ) ? (int) filesize( $tmp ) : 0;
-			if ( is_file( $tmp ) ) {
-				wp_delete_file( $tmp );
-			}
-			return $ok && $size > 0;
+			return $ok && strlen( $bytes ) > 0;
 		} catch ( \Throwable $e ) {
 			return false;
 		}

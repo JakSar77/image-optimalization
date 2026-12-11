@@ -69,7 +69,7 @@ defaults often output wrong size.
 ## Committing to WordPress.org SVN
 
 Once your plugin submission is approved, WP.org gives you an SVN repo like
-`https://plugins.svn.wordpress.org/lighter-images/`. Its layout:
+`https://plugins.svn.wordpress.org/jaksar-webp-avif-converter/`. Its layout:
 
 ```
 trunk/                       ← the current plugin code
@@ -107,3 +107,24 @@ These source files are licensed GPL v2 or later together with the plugin. The
 embed fonts. Viewers will render system UI sans-serif (Segoe UI on Windows,
 SF Pro on macOS, etc.). If you want perfect cross-platform typography, open
 `banner.svg` in a design tool and convert the text to paths before exporting.
+
+## GitHub social preview
+
+The image GitHub shows when a link to the repository is shared is
+`docs/social-preview.png` (1280×640 px, ratio 2:1, well under 1 MB). Its source
+is `docs/social-preview.svg`, drawn in the same palette and typeface as the
+banner. Keep important content at least 40 px inside the edges.
+
+GitHub does **not** read the file from the repository. After every change,
+upload the PNG by hand under **Settings → General → Social preview → Edit →
+Upload an image** on the repository page.
+
+Re-render the PNG from the SVG with headless Edge (PowerShell, run from the
+repository root; the trailing `| Out-Null` makes PowerShell wait for Edge):
+
+```powershell
+& "${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe" --headless --disable-gpu --no-sandbox --screenshot="$PWD\docs\social-preview.png" --window-size=1280,640 --force-device-scale-factor=1 --disable-lcd-text --hide-scrollbars "file:///$($PWD -replace '\\','/')/docs/social-preview.svg" 2>$null | Out-Null
+```
+
+The same flags work with Chrome. If a browser ever returns a shorter image than
+1280×640, use the oversized-window-and-crop method from `build-pngs.ps1`.

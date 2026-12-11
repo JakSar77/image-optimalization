@@ -2,14 +2,14 @@
 /**
  * GD converter: writes a WebP or AVIF copy next to a JPEG, PNG or GIF file.
  *
- * @package Lighter_Images
+ * @package Jaksar_Converter
  */
 
 declare( strict_types=1 );
 
 defined( 'ABSPATH' ) || exit;
 
-final class Lighter_Images_GD_Converter implements Lighter_Images_Converter {
+final class Jaksar_Converter_GD_Converter implements Jaksar_Converter_Converter {
 
 	/** Keyed by detected content, because file extensions lie. */
 	private const DECODERS = [
@@ -35,15 +35,15 @@ final class Lighter_Images_GD_Converter implements Lighter_Images_Converter {
 			return false;
 		}
 
-		$caps = Lighter_Images_Preflight::capabilities();
+		$caps = Jaksar_Converter_Preflight::capabilities();
 
 		return true === ( $caps['gd'] ?? false ) && true === ( $caps[ 'gd_' . $format ] ?? false );
 	}
 
-	public function convert( string $source_path, string $format, int $quality, string $profile = '' ): Lighter_Images_Converter_Result {
+	public function convert( string $source_path, string $format, int $quality, string $profile = '' ): Jaksar_Converter_Converter_Result {
 		// GD knows pixels and nothing else.
 		if ( '' !== $profile ) {
-			return Lighter_Images_Converter_Result::refused( 'GD cannot keep the colour profile of this image, its colours would change' );
+			return Jaksar_Converter_Converter_Result::refused( 'GD cannot keep the colour profile of this image, its colours would change' );
 		}
 
 		$image          = null;
@@ -69,29 +69,30 @@ final class Lighter_Images_GD_Converter implements Lighter_Images_Converter {
 				throw new RuntimeException( sprintf( 'this PHP cannot write the format "%s".', $format ) );
 			}
 
-			$bytes_before = Lighter_Images_Temp_File::bytes( $source_path );
+			$bytes_before = Jaksar_Converter_Temp_File::bytes( $source_path );
 
 			if ( $bytes_before < 1 || ! is_readable( $source_path ) ) {
 				throw new RuntimeException( 'the source file is missing, empty or not readable.' );
 			}
 
 			$target = $source_path . '.' . $format;
-			$temp   = Lighter_Images_Temp_File::create( dirname( $source_path ) );
+			$temp   = Jaksar_Converter_Temp_File::create( dirname( $source_path ) );
 
 			$this->decode( $image, $source_path );
 			$this->prepare_alpha( $image );
 
 			$bytes_after = $this->encode( $image, $encoder, $temp, $quality );
 
-			if ( ! Lighter_Images_Temp_File::publish( $target ) ) {
+			if ( ! Jaksar_Converter_Temp_File::publish( $target ) ) {
 				throw new RuntimeException( 'the finished file could not be moved into place' . $this->detail() );
 			}
 
-			return Lighter_Images_Converter_Result::ok( $target, $bytes_before, $bytes_after );
+			return Jaksar_Converter_Converter_Result::ok( $target, $bytes_before, $bytes_after );
 		} catch ( Throwable $error ) {
-			return Lighter_Images_Converter_Result::fail( 'GD: ' . $error->getMessage() );
+			// Some messages above went through esc_html() when thrown; the queue escapes them again on output.
+			return Jaksar_Converter_Converter_Result::fail( 'GD: ' . wp_specialchars_decode( $error->getMessage(), ENT_QUOTES ) );
 		} finally {
-			Lighter_Images_Temp_File::discard();
+			Jaksar_Converter_Temp_File::discard();
 			self::release( $image );
 			restore_error_handler();
 		}
@@ -212,7 +213,7 @@ final class Lighter_Images_GD_Converter implements Lighter_Images_Converter {
 
 		// Above 100 imagewebp() switches to lossless, below 0 to its default.
 		$done  = $encoder( $image, $temp, max( 1, min( 100, $quality ) ) );
-		$bytes = Lighter_Images_Temp_File::bytes( $temp );
+		$bytes = Jaksar_Converter_Temp_File::bytes( $temp );
 
 		// Some builds return true after a failed or incomplete write, so a warning or no data counts as failure too.
 		if ( true !== $done || $bytes < 1 || $this->warnings ) {

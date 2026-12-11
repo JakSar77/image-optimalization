@@ -11,7 +11,7 @@ defined( 'ABSPATH' ) || exit;
  * Both formats state their length, so a few bytes show whether all of the file is there. That is no proof that it can
  * be decoded, but it catches what a killed conversion or a full disk leaves behind.
  */
-final class Lighter_Images_Variant_File {
+final class Jaksar_Converter_Variant_File {
 
 	public static function is_complete( string $file, string $format ): bool {
 		clearstatcache( true, $file );

@@ -1,5 +1,5 @@
-Lighter Images
-==============
+JakSar WebP & AVIF Converter
+============================
 
 WordPress plugin that converts images to WebP and AVIF.
 
@@ -24,7 +24,7 @@ This plugin was inspired by four WordPress plugins:
 - Image Converter for WebP by badasswp, https://wordpress.org/plugins/image-converter-webp/
 - Imagify by WP Media, https://wordpress.org/plugins/imagify/
 
-Lighter Images is an independent project. It is not affiliated with or endorsed by the authors of
+JakSar WebP & AVIF Converter is an independent project. It is not affiliated with or endorsed by the authors of
 these plugins.
 
 

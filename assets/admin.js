@@ -1,4 +1,4 @@
-/* global jQuery, LighterImages */
+/* global jQuery, JaksarConverter */
 (function ($) {
 	'use strict';
 
@@ -6,7 +6,7 @@
 
 	let running = false;
 	// Whether the server works through the queue without this tab. PHP has rendered the button accordingly.
-	let background = $('#lighter-images-stop').is(':enabled');
+	let background = $('#jaksar-converter-stop').is(':enabled');
 	// Pause has been pressed and the server does not know yet.
 	let pausing = false;
 	// Rolling window of finished-item timestamps (ms since epoch), used for ETA.
@@ -60,14 +60,14 @@
 		}
 
 		// CTA state on Start button (bulk tab)
-		$('#lighter-images-start').prop('disabled', running || pausing || (stats.pending || 0) === 0);
+		$('#jaksar-converter-start').prop('disabled', running || pausing || (stats.pending || 0) === 0);
 	}
 
 	function updateBackground(on, pending) {
 		if (running || pausing || on === background) return;
 		background = on;
-		$('#lighter-images-stop').prop('disabled', !on);
-		setStatusText(on ? LighterImages.strings.background : (pending > 0 ? LighterImages.strings.queueReady : LighterImages.strings.idle));
+		$('#jaksar-converter-stop').prop('disabled', !on);
+		setStatusText(on ? JaksarConverter.strings.background : (pending > 0 ? JaksarConverter.strings.queueReady : JaksarConverter.strings.idle));
 	}
 
 	function updateEta(pendingCount) {
@@ -85,21 +85,21 @@
 		const ratePerSec = throughput.length / (THROUGHPUT_WINDOW_MS / 1000);
 		if (ratePerSec <= 0) { $eta.text(''); return; }
 		const secondsLeft = pendingCount / ratePerSec;
-		$eta.text((LighterImages.strings.etaSeconds || '%s left').replace('%s', humanDuration(secondsLeft)));
+		$eta.text((JaksarConverter.strings.etaSeconds || '%s left').replace('%s', humanDuration(secondsLeft)));
 	}
 
 	function logLine(text, kind) {
-		const $log = $('#lighter-images-log');
+		const $log = $('#jaksar-converter-log');
 		if (!$log.length) return;
 		const li = $('<li>').text(text);
-		if (kind) li.addClass(kind).attr('data-label', LighterImages.strings.kinds[kind] || kind);
+		if (kind) li.addClass(kind).attr('data-label', JaksarConverter.strings.kinds[kind] || kind);
 		$log.prepend(li);
 		const items = $log.children();
 		if (items.length > 200) items.slice(200).remove();
 	}
 
 	function setCurrent(format, path) {
-		const $c = $('#lighter-images-current');
+		const $c = $('#jaksar-converter-current');
 		if (!$c.length) return;
 		if (!path) { $c.hide(); return; }
 		$c.show();
@@ -108,19 +108,19 @@
 	}
 
 	function ajax(action, data) {
-		return $.post(LighterImages.ajaxUrl, Object.assign({
+		return $.post(JaksarConverter.ajaxUrl, Object.assign({
 			action: action,
-			_wpnonce: LighterImages.nonce
+			_wpnonce: JaksarConverter.nonce
 		}, data || {}));
 	}
 
 	function setStatusText(text) {
-		$('#lighter-images-status').text(text);
+		$('#jaksar-converter-status').text(text);
 	}
 
 	function setScannedText(added) {
-		const waiting = background ? LighterImages.strings.background : LighterImages.strings.queueReady;
-		setStatusText(added > 0 ? waiting : LighterImages.strings.allCaughtUp);
+		const waiting = background ? JaksarConverter.strings.background : JaksarConverter.strings.queueReady;
+		setStatusText(added > 0 ? waiting : JaksarConverter.strings.allCaughtUp);
 	}
 
 	// ----- Background stats polling ----------------------------------------
@@ -133,7 +133,7 @@
 		if (pollTimer) return;
 		pollTimer = setInterval(function () {
 			if (document.hidden) return;
-			ajax('lighter_images_queue_stats').done(function (resp) {
+			ajax('jaksar_converter_queue_stats').done(function (resp) {
 				if (resp && resp.success) {
 					updateStats(resp.data.stats, resp.data.savings);
 					updateEta(resp.data.stats.pending);
@@ -142,7 +142,7 @@
 			}).fail(function (xhr) {
 				if (isDeadEnd(xhr)) {
 					clearInterval(pollTimer);
-					setStatusText(LighterImages.strings.expired);
+					setStatusText(JaksarConverter.strings.expired);
 				}
 			});
 		}, 5000);
@@ -150,22 +150,22 @@
 
 	// ----- Media Library scan ---------------------------------------------
 
-	$('#lighter-images-scan-media').on('click', function () {
+	$('#jaksar-converter-scan-media').on('click', function () {
 		const $btn = $(this).prop('disabled', true);
-		setStatusText(LighterImages.strings.starting);
-		ajax('lighter_images_enqueue_media_library', {
-			only_missing: $('#lighter-images-only-missing').is(':checked') ? 1 : 0
+		setStatusText(JaksarConverter.strings.starting);
+		ajax('jaksar_converter_enqueue_media_library', {
+			only_missing: $('#jaksar-converter-only-missing').is(':checked') ? 1 : 0
 		}).done(function (resp) {
 			if (resp && resp.success) {
 				const added = resp.data.added;
-				logLine((LighterImages.strings.enqueuedTpl || 'Enqueued %d items.').replace('%d', added), 'info');
+				logLine((JaksarConverter.strings.enqueuedTpl || 'Enqueued %d items.').replace('%d', added), 'info');
 				updateStats(resp.data.stats);
 				setScannedText(added);
 			} else {
-				logLine(LighterImages.strings.error + ((resp && resp.data && resp.data.message) || LighterImages.strings.unknownError), 'fail');
+				logLine(JaksarConverter.strings.error + ((resp && resp.data && resp.data.message) || JaksarConverter.strings.unknownError), 'fail');
 			}
 		}).fail(function (xhr) {
-			logLine(LighterImages.strings.error + xhr.status + ' ' + xhr.statusText, 'fail');
+			logLine(JaksarConverter.strings.error + xhr.status + ' ' + xhr.statusText, 'fail');
 		}).always(function () { $btn.prop('disabled', false); });
 	});
 
@@ -201,10 +201,10 @@
 			core: {
 				// jsTree shows its spinner until it is handed a list, so it has to get one whatever happens.
 				data( node, done ) {
-					ajax( 'lighter_images_list_subdirs', { folder: '#' === node.id ? '#' : node.data.folder } )
+					ajax( 'jaksar_converter_list_subdirs', { folder: '#' === node.id ? '#' : node.data.folder } )
 						.done( ( response ) => done.call( this, toNodes( response ) ) )
 						.fail( ( xhr ) => {
-							logLine( LighterImages.strings.error + xhr.status + ' ' + xhr.statusText, 'fail' );
+							logLine( JaksarConverter.strings.error + xhr.status + ' ' + xhr.statusText, 'fail' );
 							done.call( this, [] );
 						} );
 				},
@@ -227,33 +227,33 @@
 		};
 	}
 
-	const folderPicker = createFolderPicker( $( '#lighter-images-jstree' ) );
+	const folderPicker = createFolderPicker( $( '#jaksar-converter-jstree' ) );
 
-	$('#lighter-images-scan-folders').on('click', function () {
+	$('#jaksar-converter-scan-folders').on('click', function () {
 		const folders = folderPicker.selected();
 		if (!folders.length) {
-			alert(LighterImages.strings.noFoldersPicked);
+			alert(JaksarConverter.strings.noFoldersPicked);
 			return;
 		}
 		const $btn = $(this).prop('disabled', true);
-		setStatusText(LighterImages.strings.scanning);
-		logLine(LighterImages.strings.scanning, 'info');
+		setStatusText(JaksarConverter.strings.scanning);
+		logLine(JaksarConverter.strings.scanning, 'info');
 
-		ajax('lighter_images_scan_folders', {
-			only_missing: $('#lighter-images-only-missing').is(':checked') ? 1 : 0,
+		ajax('jaksar_converter_scan_folders', {
+			only_missing: $('#jaksar-converter-only-missing').is(':checked') ? 1 : 0,
 			folders: folders
 		}).done(function (resp) {
 			if (resp && resp.success) {
-				const msg = (LighterImages.strings.scannedTpl || 'Scanned %1$d files, enqueued %2$d images.')
+				const msg = (JaksarConverter.strings.scannedTpl || 'Scanned %1$d files, enqueued %2$d images.')
 					.replace('%1$d', resp.data.scanned).replace('%2$d', resp.data.added);
 				logLine(msg, 'info');
 				updateStats(resp.data.stats);
 				setScannedText(resp.data.added);
 			} else {
-				logLine(LighterImages.strings.error + ((resp && resp.data && resp.data.message) || LighterImages.strings.unknownError), 'fail');
+				logLine(JaksarConverter.strings.error + ((resp && resp.data && resp.data.message) || JaksarConverter.strings.unknownError), 'fail');
 			}
 		}).fail(function (xhr) {
-			logLine(LighterImages.strings.error + xhr.status + ' ' + xhr.statusText, 'fail');
+			logLine(JaksarConverter.strings.error + xhr.status + ' ' + xhr.statusText, 'fail');
 		}).always(function () { $btn.prop('disabled', false); });
 	});
 
@@ -272,13 +272,13 @@
 		return 403 === xhr.status || (400 === xhr.status && '0' === xhr.responseText);
 	}
 
-	$('#lighter-images-start').on('click', function () {
+	$('#jaksar-converter-start').on('click', function () {
 		if (running || pausing) return;
 		running = true;
 		throughput.length = 0;
 		$(this).prop('disabled', true);
-		$('#lighter-images-stop').prop('disabled', false);
-		setStatusText(LighterImages.strings.working);
+		$('#jaksar-converter-stop').prop('disabled', false);
+		setStatusText(JaksarConverter.strings.working);
 		tick(++run, true);
 	});
 
@@ -286,8 +286,8 @@
 		running = false;
 		run++;
 		background = false;
-		$('#lighter-images-start').prop('disabled', pausing);
-		$('#lighter-images-stop').prop('disabled', true);
+		$('#jaksar-converter-start').prop('disabled', pausing);
+		$('#jaksar-converter-stop').prop('disabled', true);
 		setStatusText(text);
 		setCurrent('', '');
 		$('[data-eta]').text('');
@@ -296,44 +296,44 @@
 	// The server has to know as well, or it would go on in the background. Until it does, Start has to wait: the two
 	// requests could arrive in the wrong order. Only its answer tells whether the background has stopped too. Start also
 	// waits for the image that is still being converted, or the next one would be converted at the same time.
-	$('#lighter-images-stop').on('click', function () {
+	$('#jaksar-converter-stop').on('click', function () {
 		const converting = inFlight;
 		pausing = true;
-		stopped(LighterImages.strings.stopping);
-		ajax('lighter_images_pause').done(function (resp) {
+		stopped(JaksarConverter.strings.stopping);
+		ajax('jaksar_converter_pause').done(function (resp) {
 			if (resp && resp.success) {
-				$.when(converting).always(function () { setStatusText(LighterImages.strings.stopped); });
+				$.when(converting).always(function () { setStatusText(JaksarConverter.strings.stopped); });
 			} else {
-				pauseFailed(null, (resp && resp.data && resp.data.message) || LighterImages.strings.unknownError);
+				pauseFailed(null, (resp && resp.data && resp.data.message) || JaksarConverter.strings.unknownError);
 			}
 		}).fail(function (xhr) {
 			pauseFailed(xhr, xhr.status + ' ' + xhr.statusText);
 		}).always(function () {
 			$.when(converting).always(function () {
 				pausing = false;
-				$('#lighter-images-start').prop('disabled', false);
+				$('#jaksar-converter-start').prop('disabled', false);
 			});
 		});
 	});
 
 	// The tab has stopped, but the server goes on in the background: Pause has to stay at hand.
 	function pauseFailed(xhr, message) {
-		logLine(LighterImages.strings.error + message, 'fail');
+		logLine(JaksarConverter.strings.error + message, 'fail');
 		if (xhr && isDeadEnd(xhr)) {
-			setStatusText(LighterImages.strings.expired);
+			setStatusText(JaksarConverter.strings.expired);
 			return;
 		}
 		background = true;
-		$('#lighter-images-stop').prop('disabled', false);
-		setStatusText(LighterImages.strings.background);
+		$('#jaksar-converter-stop').prop('disabled', false);
+		setStatusText(JaksarConverter.strings.background);
 	}
 
 	function tick(id, first) {
 		if (id !== run) return;
-		inFlight = ajax('lighter_images_process_next', first ? { start: 1 } : {});
+		inFlight = ajax('jaksar_converter_process_next', first ? { start: 1 } : {});
 		inFlight.done(function (resp) {
 			if (!resp || !resp.success) {
-				logLine(LighterImages.strings.error + ((resp && resp.data && resp.data.message) || LighterImages.strings.unknownError), 'fail');
+				logLine(JaksarConverter.strings.error + ((resp && resp.data && resp.data.message) || JaksarConverter.strings.unknownError), 'fail');
 				setTimeout(tick, 2000, id, first);
 				return;
 			}
@@ -343,8 +343,8 @@
 			// There is nothing left, or Pause has been pressed in another tab. If it was pressed here, that is on the screen already.
 			if (resp.data.idle) {
 				if (id !== run) return;
-				stopped(resp.data.paused ? LighterImages.strings.stopped : LighterImages.strings.idle);
-				if (!resp.data.paused) logLine(LighterImages.strings.runDone, 'ok');
+				stopped(resp.data.paused ? JaksarConverter.strings.stopped : JaksarConverter.strings.idle);
+				if (!resp.data.paused) logLine(JaksarConverter.strings.runDone, 'ok');
 				return;
 			}
 
@@ -361,10 +361,10 @@
 
 			setTimeout(tick, 50, id);
 		}).fail(function (xhr) {
-			logLine(LighterImages.strings.error + xhr.status + ' ' + xhr.statusText, 'fail');
+			logLine(JaksarConverter.strings.error + xhr.status + ' ' + xhr.statusText, 'fail');
 			if (id !== run) return;
 			if (isDeadEnd(xhr)) {
-				stopped(LighterImages.strings.expired);
+				stopped(JaksarConverter.strings.expired);
 				return;
 			}
 			setTimeout(tick, 2000, id, first);
@@ -380,12 +380,12 @@
 
 	// ----- Tools: clipboard ------------------------------------------------
 
-	$('#lighter-images-copy-nginx').on('click', function () {
-		const $ta  = $('#lighter-images-nginx-snippet');
+	$('#jaksar-converter-copy-nginx').on('click', function () {
+		const $ta  = $('#jaksar-converter-nginx-snippet');
 		const text = $ta.val();
-		const $fb  = $('#lighter-images-copy-feedback');
-		const done = function () { $fb.text(LighterImages.strings.copied); setTimeout(function () { $fb.text(''); }, 2000); };
-		const fail = function () { $ta.trigger('select'); $fb.text(LighterImages.strings.copyHint); };
+		const $fb  = $('#jaksar-converter-copy-feedback');
+		const done = function () { $fb.text(JaksarConverter.strings.copied); setTimeout(function () { $fb.text(''); }, 2000); };
+		const fail = function () { $ta.trigger('select'); $fb.text(JaksarConverter.strings.copyHint); };
 		if (navigator.clipboard && navigator.clipboard.writeText) {
 			navigator.clipboard.writeText(text).then(done).catch(fail);
 		} else {
@@ -405,22 +405,22 @@
 				return;
 			}
 			$btn.prop('disabled', false);
-			alert(LighterImages.strings.error + ((resp && resp.data && resp.data.message) || LighterImages.strings.unknownError));
+			alert(JaksarConverter.strings.error + ((resp && resp.data && resp.data.message) || JaksarConverter.strings.unknownError));
 		}).fail(function (xhr) {
 			$btn.prop('disabled', false);
-			alert(isDeadEnd(xhr) ? LighterImages.strings.expired : LighterImages.strings.error + xhr.status + ' ' + xhr.statusText);
+			alert(isDeadEnd(xhr) ? JaksarConverter.strings.expired : JaksarConverter.strings.error + xhr.status + ' ' + xhr.statusText);
 		});
 	}
 
-	$('#lighter-images-retry-failed').on('click', function () {
-		queueAction('lighter_images_retry_failed', $(this));
+	$('#jaksar-converter-retry-failed').on('click', function () {
+		queueAction('jaksar_converter_retry_failed', $(this));
 	});
-	$('#lighter-images-clear-done').on('click', function () {
-		queueAction('lighter_images_clear_done', $(this));
+	$('#jaksar-converter-clear-done').on('click', function () {
+		queueAction('jaksar_converter_clear_done', $(this));
 	});
-	$('#lighter-images-reset-all').on('click', function () {
-		if (!confirm(LighterImages.strings.confirmReset)) return;
-		queueAction('lighter_images_reset_all', $(this));
+	$('#jaksar-converter-reset-all').on('click', function () {
+		if (!confirm(JaksarConverter.strings.confirmReset)) return;
+		queueAction('jaksar_converter_reset_all', $(this));
 	});
 
 	// ----- Boot ------------------------------------------------------------

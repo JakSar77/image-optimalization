@@ -1,13 +1,13 @@
 <div align="center">
 
-<img src="dist/wp-assets/banner-1544x500.png" alt="Lighter Images: JPG, PNG and GIF converted to WebP and AVIF" width="820">
+<img src="dist/wp-assets/banner-1544x500.png" alt="JakSar WebP & AVIF Converter: JPG, PNG and GIF converted to WebP and AVIF" width="820">
 
-# Lighter Images
+# JakSar WebP & AVIF Converter
 
 **WebP and AVIF for WordPress, made on your own server.**<br>
 No cloud, no account, no image limit, no Pro version.
 
-![WordPress 5.5 to 7.1](https://img.shields.io/badge/WordPress-5.5%20%E2%80%93%207.1-21759B?logo=wordpress&logoColor=white)
+![WordPress 5.5 to 7.2](https://img.shields.io/badge/WordPress-5.5%20%E2%80%93%207.2-21759B?logo=wordpress&logoColor=white)
 ![PHP 7.4 or newer](https://img.shields.io/badge/PHP-7.4%2B-777BB4?logo=php&logoColor=white)
 [![License: GPL v2 or later](https://img.shields.io/badge/license-GPL%20v2%20or%20later-1F2C5C)](LICENSE)
 
@@ -20,7 +20,7 @@ No cloud, no account, no image limit, no Pro version.
 
 </div>
 
-The plugin makes a WebP and an AVIF copy of your JPG, PNG and GIF images and lets Apache or Nginx send each visitor the best one their browser understands. Addresses do not change: `/photo.jpg` stays `/photo.jpg`, and nothing in your posts or theme is rewritten.
+The plugin makes a WebP and an AVIF copy of the JPG, PNG and GIF images in your uploads folder and lets Apache or Nginx send each visitor the best one their browser understands. Addresses do not change: `/photo.jpg` stays `/photo.jpg`, and nothing in your posts or theme is rewritten.
 
 ![The same photo as JPG (295 kB), WebP (179 kB) and AVIF (96 kB)](docs/comparison.jpg)
 
@@ -29,12 +29,13 @@ The plugin makes a WebP and an AVIF copy of your JPG, PNG and GIF images and let
 ## Why you might like it
 
 - **Your pictures stay at home.** GD or Imagick does the work on your server. The plugin makes no outgoing requests: no cloud, no API key, no telemetry.
-- **It handles the library you already have.** One click queues the whole Media Library with all generated sizes. A folder picker covers the rest of the site, and WP-CLI the really large libraries.
+- **It handles the library you already have.** One click queues the whole Media Library with all generated sizes. A folder picker covers the other images in the uploads folder, and WP-CLI the really large libraries.
 - **You can stop and come back.** The queue lives in the database and knows the state of every file: pending, processing, done, skipped or failed.
 - **It looks before it leaps.** The plugin estimates how much memory an image needs before opening it. If it would not fit, the image is skipped and the queue says why.
 - **No half-written files.** Every copy is written to a temporary file and gets its name only when it is complete.
 - **No pointless copies.** A copy that is not smaller than the original is thrown away.
-- **Your originals are safe.** They are never modified. They are deleted only if you turn that on, and never when it would remove the last usable copy of an image.
+- **Your originals stay.** They are never modified, and they are kept unless you turn on *Delete originals* (off by default, see [Good to know](#good-to-know)). Even then an original is never deleted when it would remove the last usable copy of an image.
+- **It stays in the uploads folder.** It reads images there. Converted files and the plugin's temporary files are written only inside the uploads folder. The Apache rules go into `.htaccess` through WordPress's own rewrite API.
 
 ## What it saves
 
@@ -58,11 +59,12 @@ Your pictures will differ. Among these, WebP at 1024 px saved from 27 to 90 % an
 | Hosting where you can edit `.htaccess` or the Nginx configuration | Images served from another domain or from object storage, where your rules do not run |
 | Pictures that must not leave the server | Plans with very little CPU time: encoding AVIF is hard work, and here your server does it |
 | People who like WP-CLI | Shrinking or resizing the originals: this plugin only adds copies next to them |
+| Images in the Media Library, or put into the uploads folder by FTP or by other plugins | Images in themes, in plugins or in any folder outside uploads: converted files and temporary files are written only inside the uploads folder |
 
 ## Quick start
 
 1. Download the ZIP from the [latest release](https://github.com/JakSar77/image-optimalization/releases/latest), upload it in **Plugins → Add Plugin → Upload Plugin** and activate it.
-2. Open **Media → Lighter Images**. The *Server capabilities* card shows which formats your server can really encode.
+2. Open **Media → JakSar WebP & AVIF Converter**. The *Server capabilities* card shows which formats your server can really encode.
 3. In **Bulk Convert**, press **Scan Media Library**, then **Start converting**. You can close the tab: WP-Cron carries on in the background, only more slowly.
 4. On Nginx there is one more step: [paste the snippet](#nginx).
 
@@ -105,7 +107,7 @@ flowchart LR
 
 The browser, WP-Cron and WP-CLI all work through the same queue. The browser converts one image per request, so there is no long request to time out.
 
-The copies are stored next to the image and their extension is appended to its name, so `photo.jpg` and `photo.png` never fight over one file:
+Only images inside the uploads folder are converted: the Media Library, and any other image below it. The copies are stored next to the image, and so are the temporary files of a conversion. Their extension is appended to the name of the image, so `photo.jpg` and `photo.png` never fight over one file:
 
 ```text
 wp-content/uploads/2026/12/
@@ -131,7 +133,7 @@ The web server decides by the `Accept` header of the request. It works for backg
 
 ### Apache and LiteSpeed
 
-Nothing to do. On activation the plugin adds its rules to the part of `.htaccess` that WordPress manages. It updates them when you save the settings and removes them on deactivation. The site needs pretty permalinks and `AllowOverride All` (or at least `FileInfo`).
+Nothing to do. On activation the plugin adds its rules to the part of `.htaccess` that WordPress manages. It updates them when you save the settings and removes them on deactivation. The site needs pretty permalinks and `AllowOverride All` (or at least `FileInfo`). WP-CLI does not run as Apache, so `wp plugin activate` cannot write the rules (they are written on the next visit to any wp-admin screen) and `wp plugin deactivate` cannot remove them: if the plugin's block is left in `.htaccess`, it keeps serving the copies until you deactivate the plugin once from the Plugins screen of the admin (activate it there first if it is already off).
 
 OpenLiteSpeed reads the same rules. There, files with `%`, `?` or `#` in their names are served as the original.
 
@@ -161,17 +163,17 @@ Purge the cache once afterwards. On Apache, the rules send `Vary: Accept` with t
 ## WP-CLI
 
 ```bash
-wp lighter-images enqueue_media --only-missing                         # the whole Media Library
-wp lighter-images enqueue_folder wp-content/uploads --only-missing     # any folder of the site
-wp lighter-images run                                                  # work until the queue is empty
-wp lighter-images stats
+wp jaksar-converter enqueue_media --only-missing                         # the whole Media Library
+wp jaksar-converter enqueue_folder 2026/12 --only-missing                # a folder inside the uploads folder
+wp jaksar-converter run                                                  # work until the queue is empty
+wp jaksar-converter stats
 ```
 
 Several workers can share the queue. Six of them in the background, independent of your SSH session:
 
 ```bash
-nohup bash -c 'seq 6 | xargs -P 6 -I{} wp lighter-images run' > /tmp/lighter-images.log 2>&1 &
-watch -n 10 wp lighter-images stats
+nohup bash -c 'seq 6 | xargs -P 6 -I{} wp jaksar-converter run' > /tmp/jaksar-converter.log 2>&1 &
+watch -n 10 wp jaksar-converter stats
 ```
 
 One worker per processor core is plenty.
@@ -184,9 +186,9 @@ One worker per processor core is plenty.
 | `stats` | Counts by state and the bytes saved |
 | `queue [--status=<status>] [--limit=<n>]` | Lists the latest rows of the queue |
 | `enqueue_media [--only-missing]` | Queues the Media Library with all generated sizes |
-| `enqueue_folder <path> [--only-missing]` | Queues a folder including its subfolders |
+| `enqueue_folder <path> [--only-missing]` | Queues a folder including its subfolders. The path is relative to the uploads folder, or absolute and inside it |
 | `run [--limit=<n>] [--stop-on-fail]` | Converts until the queue is empty; exit code 1 if an image failed |
-| `convert <path> [--format=webp\|avif\|both]` | Converts one file right away and nothing else of the queue; exit code 1 if it failed |
+| `convert <path> [--format=webp\|avif\|both]` | Converts one file inside the uploads folder right away and nothing else of the queue. The path is absolute or relative to the uploads folder (the current directory is tried first); exit code 1 if it failed |
 | `retry_failed` | Puts failed rows back into the queue |
 | `clear_done` | Removes finished and skipped rows |
 | `reset` | Empties the queue |
@@ -243,27 +245,29 @@ The edit screen of every image in the Media Library also shows its copies size b
 ## Good to know
 
 - **Single sites only.** Multisite is not supported yet, please do not use the plugin there.
+- **The uploads folder only.** Images in themes, plugins or any other folder outside the uploads folder are not converted, because converted files and the plugin's temporary files are written only inside the uploads folder, as WordPress reports it. The Apache rules go into `.htaccess` through WordPress's own rewrite API.
 - **Animated GIF and PNG images are left alone.** A copy would stand still, so they are skipped and visitors get the original.
 - **Colour profiles are kept with Imagick.** Photos in Display P3 (most iPhones) or Adobe RGB keep their colours in the copies. GD cannot keep a profile, so it skips such photos, and CMYK JPEGs are always skipped. An sRGB profile is left out, because browsers assume sRGB anyway.
 - **You can close the Bulk Convert tab.** A minute later WP-Cron takes over, only more slowly. WP-Cron runs when the site has visitors, so on a quiet site use a real cron job or WP-CLI. *Pause* stops a bulk run, uploads are still converted.
 - **Copies need space.** In the measurement above, WebP and AVIF together took another 74 % of the space of the JPGs they belong to.
 - **Very large uploads.** When WordPress scales an upload down to 2560 px, the plugin converts the scaled image and its sizes. The untouched upload stays as it is.
-- **Delete originals** applies to every conversion: the Bulk Convert tab, WP-Cron (new uploads among them) and WP-CLI. The original of a new upload waits until WordPress has made all its sizes. Make a backup before you turn it on.
+- **Delete originals** is off by default. Once you turn it on, it applies to every conversion: the Bulk Convert tab, WP-Cron (new uploads among them) and WP-CLI. The original of a new upload waits until WordPress has made all its sizes. The copies are then all that is left of the image, and nothing serves them once the plugin is switched off or the Nginx snippet is removed, so make a backup before you turn it on.
 - **Reserved names.** A `photo.jpg.webp` next to a `photo.jpg` is taken for its copy, so an upload with such a name gets a different one.
 
 ## For developers
 
 | Hook | Arguments | Purpose |
 |---|---|---|
-| `lighter_images_quality` (filter) | `int $quality, string $format, string $path` | Quality of a single conversion |
-| `lighter_images_htaccess` (filter) | `string $block` | The Apache rules before they are written |
-| `lighter_images_abspath` (filter) | `string $path` | The directory the folder picker may not leave, by default the WordPress root |
-| `lighter_images_before_convert` (action) | `string $path, string $format` | Before every conversion: in the browser, by WP-Cron and by WP-CLI |
-| `lighter_images_after_convert` (action) | `Lighter_Images_Converter_Result $result, string $path, string $format` | After it, successful or not |
+| `jaksar_converter_quality` (filter) | `int $quality, string $format, string $path` | Quality of a single conversion |
+| `jaksar_converter_htaccess` (filter) | `string $block` | The Apache rules before they are written |
+| `jaksar_converter_before_convert` (action) | `string $path, string $format` | Before every conversion: in the browser, by WP-Cron and by WP-CLI |
+| `jaksar_converter_after_convert` (action) | `Jaksar_Converter_Converter_Result $result, string $path, string $format` | After it, successful or not |
+
+There is no hook for the folder the plugin works in: it is always the uploads folder as `wp_get_upload_dir()` reports it.
 
 ```php
 // Compress big photos a little harder than the rest.
-add_filter( 'lighter_images_quality', function ( int $quality, string $format, string $path ): int {
+add_filter( 'jaksar_converter_quality', function ( int $quality, string $format, string $path ): int {
     return filesize( $path ) > 2 * MB_IN_BYTES ? $quality - 10 : $quality;
 }, 10, 3 );
 ```
@@ -272,8 +276,8 @@ add_filter( 'lighter_images_quality', function ( int $quality, string $format, s
 <summary><b>Files of the plugin</b></summary>
 
 ```text
-lighter-images/
-├── lighter-images.php                    bootstrap
+jaksar-webp-avif-converter/
+├── jaksar-webp-avif-converter.php        bootstrap
 ├── uninstall.php                         drops the tables and options
 ├── includes/
 │   ├── class-plugin.php                  activation, deactivation, hooks
@@ -286,12 +290,12 @@ lighter-images/
 │   ├── class-variants.php                the only place that deletes originals and copies
 │   ├── class-variant-file.php            tells complete files from truncated ones
 │   ├── class-server-config.php           .htaccess rules and the Nginx snippet
-│   ├── class-folders.php                 read-only view of the folders for the picker
+│   ├── class-folders.php                 read-only view of the folders below uploads, for the picker
 │   ├── class-logger.php                  error log
 │   ├── converters/                       Imagick, GD and the temporary file
 │   ├── workers/                          one image per request, and the same in the background
 │   ├── integrations/                     uploads, Media Library, guard of names
-│   ├── cli/class-cli.php                 wp lighter-images
+│   ├── cli/class-cli.php                 wp jaksar-converter
 │   └── admin/                            the four tabs
 ├── assets/                               admin.css, admin.js, jsTree
 └── languages/                            .pot file for translators
@@ -311,11 +315,25 @@ Not this job. WordPress accepts WebP and AVIF uploads, and since 7.1 it can crea
 </details>
 
 <details>
+<summary><b>Can I convert images that are not in the Media Library?</b></summary>
+
+Yes, as long as they are inside the uploads folder, for example files uploaded by FTP or created by other plugins. In **Bulk Convert**, the section *Or pick folders in the uploads folder* shows the folders of the uploads folder; tick some and press *Scan selected folders*. With WP-CLI, use `wp jaksar-converter enqueue_folder <path>` with a path relative to the uploads folder, or an absolute one inside it. The picker lists the sub-folders of the uploads folder, so images that lie directly in the uploads folder (not in any sub-folder) and top-level folders with unusual names (double spaces, `%` signs, angle brackets) cannot be ticked there: reach them with `wp jaksar-converter enqueue_folder .` (the dot is the whole uploads folder).
+
+</details>
+
+<details>
+<summary><b>Why are images in my theme or plugin folders not converted?</b></summary>
+
+The copies are stored next to the image they belong to, and converted files and the plugin's temporary files are written only inside the uploads folder. Theme and plugin folders are replaced when a theme or plugin is updated, and many hosts make them read-only, so nothing is ever written there. The same goes for every other folder outside uploads. The Apache rules go into `.htaccess` through WordPress's own rewrite API.
+
+</details>
+
+<details>
 <summary><b>What happens when I switch the plugin off?</b></summary>
 
-The rules disappear and visitors get the originals again. The copies stay on the disk. To get rid of them, use **Tools → Delete output files** before you delete the plugin.
+By default, the Apache rules disappear and visitors get the originals again, because the plugin keeps them. With Nginx the snippet keeps working until you remove it yourself. The copies stay on the disk. To get rid of them, use **Tools → Delete output files** before you delete the plugin.
 
-It is different if you have turned on *Delete originals*: the copies are then all that is left, and without the plugin nothing leads to them.
+It is different if you have turned on *Delete originals* (it is off by default): the copies are then all that is left, and without the plugin, or without the Nginx snippet, nothing leads to them. Keep a backup of the originals before you turn that option on.
 
 </details>
 
@@ -341,9 +359,14 @@ Add `?no_avif` or `?no_webp` to the address of the image to leave out that forma
 </details>
 
 <details>
-<summary><b>I used Image Optimalization. How do I switch?</b></summary>
+<summary><b>I used Image Optimalization or Lighter Images. How do I switch?</b></summary>
 
-Lighter Images is the same plugin under a new name, chosen for the WordPress.org directory. Deactivate Image Optimalization, then install and activate Lighter Images, and delete Image Optimalization afterwards. As long as both are active, Lighter Images does nothing, because the two together could delete converted images. The copies stay and are used again, the settings are not taken over. Run Bulk Convert once with *Only images without an existing .webp/.avif sibling* unticked, so that the copies of animated images and of photos with a colour profile are redone.
+JakSar WebP & AVIF Converter is the same project under a new name and a new slug. It replaces the earlier GitHub versions called Image Optimalization and Lighter Images 2.x. Deactivate the earlier plugin, then install and activate this one, and delete the earlier one afterwards. Never run them together: the two could delete each other's converted images. This plugin does nothing, and shows a notice, while Image Optimalization or Lighter Images 2.x is active, so deactivate the earlier plugin before you activate this one.
+
+- The copies stay and are used again. The settings and the queue are not taken over, because the options and tables have new names, so check the settings once.
+- Run Bulk Convert once with *Only images without an existing .webp/.avif sibling* unticked, so that the copies of animated images and of photos with a colour profile are redone.
+- The WP-CLI command is `wp jaksar-converter` now (it was `wp image-optim` or `wp lighter-images`), and the hooks are `jaksar_converter_*` instead of `image_optim_*` or `lighter_images_*`. Update your own code and scripts that use them.
+- The filter that moved the root of the folder picker (`image_optim_abspath`, `lighter_images_abspath`) is gone: the plugin works only inside the uploads folder. Copies that an earlier version made in theme or plugin folders are no longer touched by the plugin, but they are still served by the rewrite rules, so delete leftover `image.ext.webp` / `image.ext.avif` files there by hand.
 
 </details>
 
@@ -376,7 +399,7 @@ PHP can claim AVIF and still have no AV1 encoder behind it, so the plugin encode
 <details>
 <summary><b>"Plugin file does not exist" after the upload</b></summary>
 
-A previous upload left files behind. Delete the `lighter-images*` folders in `wp-content/plugins/` and upload the ZIP again.
+A previous upload left files behind. Delete the `jaksar-webp-avif-converter*` folders in `wp-content/plugins/` and upload the ZIP again.
 
 </details>
 
@@ -384,7 +407,7 @@ Something else? [Open an issue](https://github.com/JakSar77/image-optimalization
 
 ## Contributing
 
-Bug reports, ideas and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) says what helps and how to build the ZIP, [CHANGELOG.md](CHANGELOG.md) lists what has changed. Translations start from [`languages/lighter-images.pot`](languages/lighter-images.pot).
+Bug reports, ideas and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) says what helps and how to build the ZIP, [CHANGELOG.md](CHANGELOG.md) lists what has changed. Translations start from [`languages/jaksar-webp-avif-converter.pot`](languages/jaksar-webp-avif-converter.pot).
 
 If the plugin saved your visitors some data, a star helps others find it.
 

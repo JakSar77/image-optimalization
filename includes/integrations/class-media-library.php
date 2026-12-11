@@ -12,11 +12,11 @@ defined( 'ABSPATH' ) || exit;
  * 2. A read-only field on the attachment edit screen showing which sizes have
  *    valid .webp/.avif siblings, and how much disk was saved.
  *
- * Cleaning up after a deleted attachment is the job of Lighter_Images_Variants.
+ * Cleaning up after a deleted attachment is the job of Jaksar_Converter_Variants.
  */
-final class Lighter_Images_Media_Library {
+final class Jaksar_Converter_Media_Library {
 
-	private const ACTION = 'lighter_images_regen_attachment';
+	private const ACTION = 'jaksar_converter_regen_attachment';
 
 	public static function register(): void {
 		add_filter( 'media_row_actions', [ __CLASS__, 'row_actions' ], 10, 2 );
@@ -33,12 +33,12 @@ final class Lighter_Images_Media_Library {
 	 * @return array<string,string>
 	 */
 	public static function register_column( array $cols ): array {
-		$cols['lighter_images_status'] = __( 'Optimized', 'lighter-images' );
+		$cols['jaksar_converter_status'] = __( 'Optimized', 'jaksar-webp-avif-converter' );
 		return $cols;
 	}
 
 	public static function render_column( string $column, int $post_id ): void {
-		if ( $column !== 'lighter_images_status' ) {
+		if ( $column !== 'jaksar_converter_status' ) {
 			return;
 		}
 		$mime = get_post_mime_type( $post_id );
@@ -50,6 +50,16 @@ final class Lighter_Images_Media_Library {
 		$file = get_attached_file( $post_id );
 		if ( ! $file || ! is_file( $file ) ) {
 			echo '<span style="color:#9ca3af">—</span>';
+			return;
+		}
+
+		// The plugin works inside the uploads folder only: no copies are made of this file, so there is nothing to count
+		// and nothing to regenerate.
+		if ( ! Jaksar_Converter_Folders::contains( $file ) ) {
+			printf(
+				'<span style="color:#9ca3af">%s</span>',
+				esc_html__( 'Not converted: outside the uploads folder', 'jaksar-webp-avif-converter' )
+			);
 			return;
 		}
 
@@ -74,14 +84,14 @@ final class Lighter_Images_Media_Library {
 			if ( file_exists( $p . '.avif' ) ) { $avif_have++; }
 		}
 
-		$enabled = Lighter_Images_Settings::formats();
+		$enabled = Jaksar_Converter_Settings::formats();
 
 		echo '<span class="io-ml-col">';
 
 		if ( in_array( 'webp', $enabled, true ) ) {
 			$cls = $webp_have === $total ? 'webp' : ( $webp_have === 0 ? 'missing' : 'webp' );
 			/* translators: 1: number of sizes of the image that have a copy in this format, 2: number of all its sizes */
-			$title = sprintf( _n( '%1$d of %2$d size', '%1$d of %2$d sizes', $total, 'lighter-images' ), $webp_have, $total );
+			$title = sprintf( _n( '%1$d of %2$d size', '%1$d of %2$d sizes', $total, 'jaksar-webp-avif-converter' ), $webp_have, $total );
 			printf(
 				'<span class="io-ml-row" title="%s"><span class="io-ml-tag %s">WEBP</span> %d/%d</span>',
 				esc_attr( $title ),
@@ -94,7 +104,7 @@ final class Lighter_Images_Media_Library {
 		if ( in_array( 'avif', $enabled, true ) ) {
 			$cls = $avif_have === $total ? 'avif' : ( $avif_have === 0 ? 'missing' : 'avif' );
 			/* translators: 1: number of sizes of the image that have a copy in this format, 2: number of all its sizes */
-			$title = sprintf( _n( '%1$d of %2$d size', '%1$d of %2$d sizes', $total, 'lighter-images' ), $avif_have, $total );
+			$title = sprintf( _n( '%1$d of %2$d size', '%1$d of %2$d sizes', $total, 'jaksar-webp-avif-converter' ), $avif_have, $total );
 			printf(
 				'<span class="io-ml-row" title="%s"><span class="io-ml-tag %s">AVIF</span> %d/%d</span>',
 				esc_attr( $title ),
@@ -122,7 +132,7 @@ final class Lighter_Images_Media_Library {
 			printf(
 				'<a href="%s">%s</a>',
 				esc_url( $url ),
-				esc_html__( 'Regenerate', 'lighter-images' )
+				esc_html__( 'Regenerate', 'jaksar-webp-avif-converter' )
 			);
 		}
 
@@ -141,6 +151,13 @@ final class Lighter_Images_Media_Library {
 		if ( ! in_array( $mime, [ 'image/jpeg', 'image/png', 'image/gif' ], true ) ) {
 			return $actions;
 		}
+
+		// A file outside the uploads folder is never converted, so there is nothing to regenerate. The column says why.
+		$file = get_attached_file( $post->ID );
+		if ( ! $file || ! Jaksar_Converter_Folders::contains( $file ) ) {
+			return $actions;
+		}
+
 		$url = wp_nonce_url(
 			add_query_arg(
 				[
@@ -151,10 +168,10 @@ final class Lighter_Images_Media_Library {
 			),
 			self::ACTION . '_' . $post->ID
 		);
-		$actions['lighter_images_regen'] = sprintf(
+		$actions['jaksar_converter_regen'] = sprintf(
 			'<a href="%s">%s</a>',
 			esc_url( $url ),
-			esc_html__( 'Regenerate WebP/AVIF', 'lighter-images' )
+			esc_html__( 'Regenerate WebP/AVIF', 'jaksar-webp-avif-converter' )
 		);
 		return $actions;
 	}
@@ -174,7 +191,21 @@ final class Lighter_Images_Media_Library {
 			return $fields;
 		}
 
-		$formats = Lighter_Images_Settings::formats();
+		// Core prints the label of a field as it is.
+		$label = esc_html__( 'JakSar WebP & AVIF Converter', 'jaksar-webp-avif-converter' );
+
+		// The plugin works inside the uploads folder only: no table of copies and no Regenerate button for this file.
+		if ( ! Jaksar_Converter_Folders::contains( $file ) ) {
+			$fields['jaksar_converter'] = [
+				'label' => $label,
+				'input' => 'html',
+				'html'  => '<span style="color:#888">' . esc_html__( 'Not converted: outside the uploads folder', 'jaksar-webp-avif-converter' ) . '</span>',
+			];
+
+			return $fields;
+		}
+
+		$formats = Jaksar_Converter_Settings::formats();
 		$rows    = [];
 		$rows[]  = self::row_for( basename( $file ), $file, $formats );
 
@@ -189,8 +220,8 @@ final class Lighter_Images_Media_Library {
 			}
 		}
 
-		$html  = '<table style="width:100%;border-collapse:collapse" class="lighter-images-media-field">';
-		$html .= '<thead><tr><th style="text-align:left">' . esc_html__( 'Size', 'lighter-images' ) . '</th>';
+		$html  = '<table style="width:100%;border-collapse:collapse" class="jaksar-converter-media-field">';
+		$html .= '<thead><tr><th style="text-align:left">' . esc_html__( 'Size', 'jaksar-webp-avif-converter' ) . '</th>';
 		foreach ( $formats as $f ) {
 			$html .= '<th>' . esc_html( strtoupper( $f ) ) . '</th>';
 		}
@@ -213,11 +244,11 @@ final class Lighter_Images_Media_Library {
 				),
 				self::ACTION . '_' . $post->ID
 			);
-			$html .= '<p style="margin-top:.5em"><a class="button" href="' . esc_url( $regen_url ) . '">' . esc_html__( 'Regenerate WebP/AVIF', 'lighter-images' ) . '</a></p>';
+			$html .= '<p style="margin-top:.5em"><a class="button" href="' . esc_url( $regen_url ) . '">' . esc_html__( 'Regenerate WebP/AVIF', 'jaksar-webp-avif-converter' ) . '</a></p>';
 		}
 
-		$fields['lighter_images'] = [
-			'label' => __( 'Lighter Images', 'lighter-images' ),
+		$fields['jaksar_converter'] = [
+			'label' => $label,
 			'input' => 'html',
 			'html'  => $html,
 		];
@@ -250,17 +281,17 @@ final class Lighter_Images_Media_Library {
 
 	public static function handle_regen(): void {
 		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( esc_html__( 'Permission denied.', 'lighter-images' ) );
+			wp_die( esc_html__( 'Permission denied.', 'jaksar-webp-avif-converter' ) );
 		}
 		$attachment_id = isset( $_GET['attachment_id'] ) ? absint( $_GET['attachment_id'] ) : 0;
 		if ( ! $attachment_id ) {
-			wp_die( esc_html__( 'Missing attachment.', 'lighter-images' ) );
+			wp_die( esc_html__( 'Missing attachment.', 'jaksar-webp-avif-converter' ) );
 		}
 		check_admin_referer( self::ACTION . '_' . $attachment_id );
 
 		$file = get_attached_file( $attachment_id );
 		if ( ! $file || ! is_file( $file ) ) {
-			wp_die( esc_html__( 'Attachment file not found.', 'lighter-images' ) );
+			wp_die( esc_html__( 'Attachment file not found.', 'jaksar-webp-avif-converter' ) );
 		}
 
 		$paths = [ $file ];
@@ -276,24 +307,26 @@ final class Lighter_Images_Media_Library {
 
 		// Every copy the rules serve goes, also one in a format the server can no longer write: it would go on showing
 		// the image as it was. Only the formats the server writes are made again.
-		$served  = (array) Lighter_Images_Settings::get( 'formats' );
-		$formats = Lighter_Images_Settings::formats();
+		$served  = (array) Jaksar_Converter_Settings::get( 'formats' );
+		$formats = Jaksar_Converter_Settings::formats();
 		$added   = 0;
 		foreach ( array_unique( $paths ) as $p ) {
 			// Without a source there is nothing to convert from: its variants are the only copies and stay.
-			if ( ! Lighter_Images_Variants::delete_for_rebuild( $p, $served ) ) {
+			if ( ! Jaksar_Converter_Variants::delete_for_rebuild( $p, $served ) ) {
 				continue;
 			}
 			foreach ( $formats as $fmt ) {
-				Lighter_Images_Queue::enqueue( str_replace( '\\', '/', $p ), $fmt, $attachment_id, 5 );
-				$added++;
+				// 0: the file lies outside the uploads folder, and the queue does not take it.
+				if ( Jaksar_Converter_Queue::enqueue( str_replace( '\\', '/', $p ), $fmt, $attachment_id, 5 ) > 0 ) {
+					$added++;
+				}
 			}
 		}
 
-		Lighter_Images_Background::wake( 10 );
+		Jaksar_Converter_Background::wake( 10 );
 
 		$back = wp_get_referer() ?: admin_url( 'upload.php' );
-		wp_safe_redirect( add_query_arg( 'lighter_images_regen', $added, $back ) );
+		wp_safe_redirect( add_query_arg( 'jaksar_converter_regen', $added, $back ) );
 		exit;
 	}
 }

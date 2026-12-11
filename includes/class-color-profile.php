@@ -11,7 +11,7 @@ defined( 'ABSPATH' ) || exit;
  * It says which colours the numbers of the pixels stand for. Browsers take an image without one for sRGB, so a copy may
  * leave out an sRGB profile, but without any other one its colours would change.
  */
-final class Lighter_Images_Color_Profile {
+final class Jaksar_Converter_Color_Profile {
 
 	/** Larger than any real profile. Stops a small compressed chunk from filling the memory. */
 	private const MAX_BYTES = 8388608;

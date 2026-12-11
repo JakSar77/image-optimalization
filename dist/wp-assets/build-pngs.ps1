@@ -114,11 +114,17 @@ $svgBody
             "--screenshot=$bigScreenshot",
             "--window-size=$winW,$winH",
             '--force-device-scale-factor=1',
+            '--disable-lcd-text',
             '--default-background-color=00000000',
             '--hide-scrollbars',
             "file:///$($tmpHtml.Replace('\','/'))"
         )
+        # Edge writes harmless diagnostics to stderr; with $ErrorActionPreference = 'Stop'
+        # Windows PowerShell 5.1 would turn them into terminating errors, so relax it here.
+        $prevEap = $ErrorActionPreference
+        $ErrorActionPreference = 'Continue'
         & $edge @args 2>$null | Out-Null
+        $ErrorActionPreference = $prevEap
 
         if (Test-Path $bigScreenshot) {
             Add-Type -AssemblyName System.Drawing

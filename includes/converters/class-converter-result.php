@@ -3,7 +3,7 @@ declare( strict_types=1 );
 
 defined( 'ABSPATH' ) || exit;
 
-final class Lighter_Images_Converter_Result {
+final class Jaksar_Converter_Converter_Result {
 
 	public bool $success;
 	public string $output_path;

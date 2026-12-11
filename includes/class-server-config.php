@@ -9,7 +9,7 @@ defined( 'ABSPATH' ) || exit;
  * Both do the same thing: the address in the browser stays as it is, only the file the server
  * answers with changes.
  */
-final class Lighter_Images_Server_Config {
+final class Jaksar_Converter_Server_Config {
 
 	/**
 	 * Source extensions and their types. Settings are reduced to these keys, because they end up
@@ -33,7 +33,7 @@ final class Lighter_Images_Server_Config {
 	/**
 	 * Environment variable by which the Apache rules recognise their own internal redirect.
 	 */
-	private const MARK = 'LIGHTER_IMAGES_VARIANT';
+	private const MARK = 'JAKSAR_CONVERTER_VARIANT';
 
 	/**
 	 * Adds our rules to everything WordPress writes between its markers in .htaccess.
@@ -63,7 +63,7 @@ final class Lighter_Images_Server_Config {
 	 * Returns the Apache block, or an empty string when there is nothing to serve through rules.
 	 */
 	public static function generate(): string {
-		if ( ! get_site_option( 'lighter_images_active', 0 ) || 'rewrite' !== Lighter_Images_Settings::get( 'serve_method' ) ) {
+		if ( ! get_site_option( 'jaksar_converter_active', 0 ) || 'rewrite' !== Jaksar_Converter_Settings::get( 'serve_method' ) ) {
 			return '';
 		}
 
@@ -74,7 +74,7 @@ final class Lighter_Images_Server_Config {
 			return '';
 		}
 
-		$lines = [ '# BEGIN Lighter Images', '<IfModule mod_rewrite.c>', 'RewriteEngine On' ];
+		$lines = [ '# BEGIN JakSar WebP & AVIF Converter', '<IfModule mod_rewrite.c>', 'RewriteEngine On' ];
 
 		foreach ( $formats as $format ) {
 			array_push( $lines, ...self::type_rule( $format ) );
@@ -85,14 +85,14 @@ final class Lighter_Images_Server_Config {
 		}
 
 		array_push( $lines, ...self::vary_rule( $extensions, $formats ) );
-		array_push( $lines, '</IfModule>', '# END Lighter Images' );
+		array_push( $lines, '</IfModule>', '# END JakSar WebP & AVIF Converter' );
 
 		/**
 		 * Filters the Apache block before it is written to .htaccess.
 		 *
 		 * @param string $block Complete block including the BEGIN and END comments.
 		 */
-		return (string) apply_filters( 'lighter_images_htaccess', implode( "\n", $lines ) );
+		return (string) apply_filters( 'jaksar_converter_htaccess', implode( "\n", $lines ) );
 	}
 
 	/**
@@ -123,19 +123,19 @@ final class Lighter_Images_Server_Config {
 		$lines = [
 			'# Part 1: paste into http { }, outside of any server { }.',
 			'# Formats the address leaves out: ?no_avif, ?no_webp, or both for the original file.',
-			'map $args $lighter_images_skip {',
+			'map $args $jaksar_converter_skip {',
 			"\t" . 'default "";',
 			"\t" . '"~no_avif.*no_webp|no_webp.*no_avif" "avif webp";',
 			"\t" . '"~no_avif" "avif";',
 			"\t" . '"~no_webp" "webp";',
 			'}',
 			'# Picks file suffixes by the Accept header, an empty one means the original file.',
-			'map "$lighter_images_skip:$http_accept" $lighter_images_first {',
+			'map "$jaksar_converter_skip:$http_accept" $jaksar_converter_first {',
 			"\t" . 'default "";',
 			"\t" . '"~*^(?:webp)?:.*image/avif" ".avif";',
 			"\t" . '"~*^(?:avif)?:.*image/webp" ".webp";',
 			'}',
-			'map "$lighter_images_skip:$http_accept" $lighter_images_second {',
+			'map "$jaksar_converter_skip:$http_accept" $jaksar_converter_second {',
 			"\t" . 'default "";',
 			"\t" . '"~*^(?:avif)?:.*image/webp" ".webp";',
 			'}',
@@ -155,7 +155,7 @@ final class Lighter_Images_Server_Config {
 			"\t" . '}',
 			"\t" . '# Headers added in server { } do not apply here, repeat those you need.',
 			"\t" . 'add_header Vary Accept always;',
-			"\t" . 'try_files $uri$lighter_images_first $uri$lighter_images_second $uri =404;',
+			"\t" . 'try_files $uri$jaksar_converter_first $uri$jaksar_converter_second $uri =404;',
 			'}'
 		);
 
@@ -170,7 +170,7 @@ final class Lighter_Images_Server_Config {
 	 * @return string[]
 	 */
 	private static function enabled( string $setting, array $known ): array {
-		$chosen = array_filter( (array) Lighter_Images_Settings::get( $setting ), 'is_string' );
+		$chosen = array_filter( (array) Jaksar_Converter_Settings::get( $setting ), 'is_string' );
 
 		return array_values( array_intersect( array_keys( $known ), $chosen ) );
 	}

@@ -3,9 +3,9 @@ declare( strict_types=1 );
 
 defined( 'ABSPATH' ) || exit;
 
-final class Lighter_Images_Settings {
+final class Jaksar_Converter_Settings {
 
-	private const OPTION_KEY = 'lighter_images_settings';
+	private const OPTION_KEY = 'jaksar_converter_settings';
 
 	/** @var array<string,mixed>|null */
 	private static ?array $cache = null;
@@ -67,9 +67,9 @@ final class Lighter_Images_Settings {
 	 * @return string[] Those of them that this server can write, in the usual order.
 	 */
 	public static function producible( array $formats ): array {
-		$known = array_intersect( Lighter_Images_Variants::FORMATS, $formats );
+		$known = array_intersect( Jaksar_Converter_Variants::FORMATS, $formats );
 
-		return array_values( array_filter( $known, [ 'Lighter_Images_Preflight', 'can_produce' ] ) );
+		return array_values( array_filter( $known, [ 'Jaksar_Converter_Preflight', 'can_produce' ] ) );
 	}
 
 	/**

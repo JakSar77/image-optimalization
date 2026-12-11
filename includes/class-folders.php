@@ -4,13 +4,17 @@ declare( strict_types=1 );
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Read-only view of the directories below the WordPress root, for the folder picker.
+ * The uploads folder as the only place the plugin works in, and a read-only view of its directories for the folder
+ * picker.
  *
- * The browser names a folder by its path relative to the root. That path is untrusted, so it is never handed to
- * the file system in one piece: it is walked name by name, and every step has to end in a directory inside the
- * root. Whatever a crafted path or a symbolic link points at, there is no step that leads out.
+ * Every image the plugin reads to convert it, and every file it writes, lies inside the uploads folder that
+ * wp_get_upload_dir() names: see contains(). Nothing else is ever read for conversion, written, or renamed.
+ *
+ * The browser names a folder by its path relative to the uploads folder. That path is untrusted, so it is never
+ * handed to the file system in one piece: it is walked name by name, and every step has to end in a directory inside
+ * the uploads folder. Whatever a crafted path or a symbolic link points at, there is no step that leads out.
  */
-final class Lighter_Images_Folders {
+final class Jaksar_Converter_Folders {
 
 	/**
 	 * Parts of a path that are not the name of a directory on any platform: nothing, "." and "..", whatever starts
@@ -30,29 +34,62 @@ final class Lighter_Images_Folders {
 	private const LOOK_AHEAD = 5000;
 
 	/**
-	 * The directory the picker must never leave.
+	 * The directory the plugin never leaves: the uploads folder of wp_get_upload_dir(), with symbolic links resolved
+	 * and forward slashes on every platform. Only the root of a file system keeps a slash at the end.
+	 *
+	 * An empty string when WordPress names no uploads folder or there is none on disk. No path lies inside it then,
+	 * so everything that asks first fails closed.
 	 */
 	public static function root(): string {
-		$path = apply_filters( 'lighter_images_abspath', ABSPATH );
+		$path = self::uploads_path();
 
-		// realpath() takes an empty string for the current directory and throws on a NUL byte.
-		if ( ! is_string( $path ) || '' === $path || false !== strpos( $path, "\0" ) ) {
-			$path = ABSPATH;
-		}
-
-		$real = self::real_path( $path );
-		if ( null !== $real ) {
-			return $real;
-		}
-
-		// The two slashes a Windows network share starts with are the only ones that may follow each other.
-		$path = (string) preg_replace( '~(?<!^)/{2,}~', '/', str_replace( '\\', '/', $path ) );
-
-		return self::without_trailing_slash( $path );
+		return '' === $path ? '' : (string) self::real_directory( $path );
 	}
 
 	/**
-	 * Absolute path of a folder the browser asked for, or null unless it is a directory inside the root.
+	 * Whether a file or directory is the uploads folder or lies inside it.
+	 *
+	 * The check behind every read of an image for conversion and every write of the plugin. It looks at where the path
+	 * really leads, so a symbolic link out of the uploads folder does not pass, and it says no to whatever is not
+	 * plainly inside: an empty or relative path, a NUL byte, ".." and anything that cannot be resolved.
+	 *
+	 * Something that is not there yet, such as a converted image about to be written, counts when the directory it is
+	 * going to be in does. A link to nowhere never counts.
+	 *
+	 * @param string $path Absolute path, with the slashes of the platform.
+	 */
+	public static function contains( string $path ): bool {
+		// realpath() takes an empty string for the current directory and throws on a NUL byte.
+		if ( '' === $path || strlen( $path ) > PHP_MAXPATHLEN || false !== strpos( $path, "\0" ) ) {
+			return false;
+		}
+
+		if ( ! self::is_absolute( $path ) || self::climbs( $path ) ) {
+			return false;
+		}
+
+		// As in resolve(): PHP reuses realpath() results for minutes, and a directory may have become a link since.
+		clearstatcache( true );
+
+		$root = self::root();
+
+		// Without an uploads folder nothing is inside it. Empty, the root would stand for everything below.
+		if ( '' === $root ) {
+			return false;
+		}
+
+		$real = self::real_path( $path );
+
+		if ( null === $real && ! is_link( $path ) ) {
+			$real = self::real_directory( dirname( $path ) );
+		}
+
+		// Comparing with a slash at the end of both keeps /srv/www-evil out of /srv/www and lets "/" contain everything.
+		return null !== $real && 0 === strpos( $real . '/', rtrim( $root, '/' ) . '/' );
+	}
+
+	/**
+	 * Absolute path of a folder the browser asked for, or null unless it is a directory inside the uploads folder.
 	 */
 	public static function resolve( string $relative ): ?string {
 		// Nothing longer can exist, and splitting megabytes of slashes would only exhaust the memory.
@@ -63,7 +100,12 @@ final class Lighter_Images_Folders {
 		// PHP reuses realpath() results for minutes; the directory may have become a symbolic link in the meantime.
 		clearstatcache( true );
 
-		$root   = self::root();
+		$root = self::root();
+
+		if ( '' === $root ) {
+			return null;
+		}
+
 		$folder = self::real_directory( $root );
 		$names  = '' === $relative ? [] : explode( '/', rtrim( $relative, '/' ) );
 
@@ -147,6 +189,39 @@ final class Lighter_Images_Folders {
 
 		// Comparing with a slash at the end of both keeps /srv/www-evil out of /srv/www and lets "/" contain everything.
 		return null !== $path && 0 === strpos( $path . '/', rtrim( $root, '/' ) . '/' ) ? $path : null;
+	}
+
+	/**
+	 * The uploads folder as WordPress spells it, or an empty string if it names none.
+	 */
+	private static function uploads_path(): string {
+		$upload = wp_get_upload_dir();
+		$path   = is_array( $upload ) ? ( $upload['basedir'] ?? null ) : null;
+
+		return is_string( $path ) && false === strpos( $path, "\0" ) ? $path : '';
+	}
+
+	/**
+	 * Whether a path starts at the root of a drive or of the file system, not at the current directory.
+	 */
+	private static function is_absolute( string $path ): bool {
+		return '/' === $path[0] || ( '\\' === DIRECTORY_SEPARATOR && 1 === preg_match( '~^(?:[a-z]:[/\\\\]|\\\\)~i', $path ) );
+	}
+
+	/**
+	 * Whether a path has a ".." in it, with either kind of slash. That is no reason to trust the rest: the path is
+	 * resolved as well. A ".." in the spelling of the uploads folder itself is fine, a site may set it to "../media".
+	 */
+	private static function climbs( string $path ): bool {
+		// Without a slash at the end, so that the uploads folder matches however it is spelled, and however a caller
+		// joins a file name to it: "../media/" and "../media" both match "../media//a.jpg" and "../media/a.jpg".
+		$base = rtrim( self::uploads_path(), '/\\' );
+
+		if ( '' !== $base && 0 === strpos( $path, $base ) && in_array( (string) substr( $path, strlen( $base ), 1 ), [ '', '/', '\\' ], true ) ) {
+			$path = (string) substr( $path, strlen( $base ) );
+		}
+
+		return in_array( '..', (array) preg_split( '~[/\\\\]~', $path ), true );
 	}
 
 	/**

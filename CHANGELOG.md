@@ -6,6 +6,47 @@ project adheres loosely to [Semantic Versioning](https://semver.org/spec/v2.0.0.
 
 The same changelog in WordPress.org readme format lives in `readme.txt`.
 
+## [2.1.0] — 2026-12-11
+
+### Changed
+- **New name:** Lighter Images is now JakSar WebP & AVIF Converter. The slug and
+  the text domain are `jaksar-webp-avif-converter`, the hooks are
+  `jaksar_converter_*`, the WP-CLI command is `wp jaksar-converter`, and the
+  options and database tables have new names. Settings and queue are not taken
+  over, the converted files are.
+- Conversion and everything the plugin writes (converted files, temporary files)
+  are limited to the uploads folder that WordPress reports. The folder picker
+  starts there, WP-CLI takes paths inside it, and rows of the queue that point
+  outside it are skipped with the reason. Images in themes, plugins or
+  elsewhere are not converted any more.
+- The capability probe encodes its 1×1 test image in memory and writes no file.
+  The only other file the plugin changes is `.htaccess`, through WordPress's own
+  rewrite API.
+- `wp jaksar-converter convert <path>` takes an absolute path or a path relative
+  to the uploads folder (the current directory is tried first).
+- WP-CLI cannot write or remove the Apache rules, because it does not run as
+  Apache. After `wp plugin activate` they are written on the next visit to any
+  wp-admin screen; after `wp plugin deactivate` a leftover block keeps serving
+  the copies until you deactivate the plugin once from the admin.
+- Copies that an earlier version made in theme or plugin folders are no longer
+  touched by the plugin but are still served by the rewrite rules: delete
+  leftover `image.ext.webp` / `image.ext.avif` files there by hand.
+- The plugin also does nothing while Lighter Images 2.x is active.
+- The readme says plainly that originals are kept unless *Delete originals* is
+  turned on, and that the converted files are all that is left after that.
+
+### Removed
+- The filter that moved the root of the folder picker (`lighter_images_abspath`,
+  `jaksar_converter_abspath` after the rename). The root is always the uploads
+  folder.
+
+### Fixed
+- The Media Library shows *Not converted: outside the uploads folder* instead of
+  a Regenerate link for a file outside the uploads folder.
+- An image is skipped, with the reason, instead of failing when an uploaded file
+  already has the name of its converted copy (`photo.jpg.webp` next to
+  `photo.jpg`).
+
 ## [2.0.1] — 2026-12-02
 
 ### Security

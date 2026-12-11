@@ -1,12 +1,12 @@
 /* ==================================================================
-   Lighter Images — modern admin UI
+   JakSar WebP & AVIF Converter — modern admin UI
    Fullscreen, vibrant, icon-driven. Brand gradient hero, pill tabs,
    large stat cards, soft-shadow cards with dashicons accents.
    ================================================================== */
 
 /* ---- Break out of WordPress content container ----------------- */
 
-#wpbody-content .lighter-images-wrap {
+#wpbody-content .jaksar-converter-wrap {
 	max-width: none;
 	width: auto;
 	margin: 0 24px 0 0;
@@ -14,10 +14,10 @@
 }
 
 /* Kill stray default WP h1 (we render our own hero). */
-.lighter-images-wrap > h1:not(.io-hero__title) { display: none; }
+.jaksar-converter-wrap > h1:not(.io-hero__title) { display: none; }
 
 /* Tokens */
-.lighter-images-wrap {
+.jaksar-converter-wrap {
 	--io-accent: #2271b1;
 	--io-accent-strong: #1e5d8f;
 	--io-accent-2: #4f8ff7;
@@ -761,7 +761,7 @@
    jsTree
    ================================================================== */
 
-.lighter-images-jstree {
+.jaksar-converter-jstree {
 	max-height: 380px;
 	overflow: auto;
 	background: #fff;
