@@ -4,7 +4,7 @@ Thanks for your interest in improving JakSar WebP & AVIF Converter.
 
 ## Reporting bugs
 
-File an issue at https://github.com/JakSar77/image-optimalization/issues and include:
+File an issue at https://github.com/JakSar77/webp-avif-converter/issues and include:
 
 - WordPress version (`wp core version`)
 - PHP version and SAPI (FPM / Apache module / CLI)

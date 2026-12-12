@@ -11,7 +11,7 @@ No cloud, no account, no image limit, no Pro version.
 ![PHP 7.4 or newer](https://img.shields.io/badge/PHP-7.4%2B-777BB4?logo=php&logoColor=white)
 [![License: GPL v2 or later](https://img.shields.io/badge/license-GPL%20v2%20or%20later-1F2C5C)](LICENSE)
 
-[**Download**](https://github.com/JakSar77/image-optimalization/releases/latest) ·
+[**Download**](https://github.com/JakSar77/webp-avif-converter/releases/latest) ·
 [Quick start](#quick-start) ·
 [How it works](#how-it-works) ·
 [Nginx and Cloudflare](#serving-the-files) ·
@@ -63,7 +63,7 @@ Your pictures will differ. Among these, WebP at 1024 px saved from 27 to 90 % an
 
 ## Quick start
 
-1. Download the ZIP from the [latest release](https://github.com/JakSar77/image-optimalization/releases/latest), upload it in **Plugins → Add Plugin → Upload Plugin** and activate it.
+1. Download the ZIP from the [latest release](https://github.com/JakSar77/webp-avif-converter/releases/latest), upload it in **Plugins → Add Plugin → Upload Plugin** and activate it.
 2. Open **Media → JakSar WebP & AVIF Converter**. The *Server capabilities* card shows which formats your server can really encode.
 3. In **Bulk Convert**, press **Scan Media Library**, then **Start converting**. You can close the tab: WP-Cron carries on in the background, only more slowly.
 4. On Nginx there is one more step: [paste the snippet](#nginx).
@@ -403,7 +403,7 @@ A previous upload left files behind. Delete the `jaksar-webp-avif-converter*` fo
 
 </details>
 
-Something else? [Open an issue](https://github.com/JakSar77/image-optimalization/issues) with the versions of WordPress and PHP and the row from the Queue tab.
+Something else? [Open an issue](https://github.com/JakSar77/webp-avif-converter/issues) with the versions of WordPress and PHP and the row from the Queue tab.
 
 ## Contributing
 

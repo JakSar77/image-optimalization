@@ -1,7 +1,7 @@
 <?php
 /*
 Plugin Name: JakSar WebP & AVIF Converter
-Plugin URI: https://github.com/JakSar77/image-optimalization
+Plugin URI: https://github.com/JakSar77/webp-avif-converter
 Description: Convert JPG, PNG and GIF images to WebP and AVIF. Image-per-request queue, stable on large files, no cloud, no API keys.
 Version: 2.1.0
 Author: Jakub Šarm

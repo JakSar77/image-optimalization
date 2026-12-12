@@ -73,7 +73,7 @@ Filters: `jaksar_converter_htaccess`, `jaksar_converter_quality`.
 
 Actions: `jaksar_converter_before_convert`, `jaksar_converter_after_convert`.
 
-Source code and documentation: https://github.com/JakSar77/image-optimalization
+Source code and documentation: https://github.com/JakSar77/webp-avif-converter
 
 = Credits =
 

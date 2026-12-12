@@ -25,7 +25,7 @@ msgstr ""
 
 #. Plugin URI of the plugin
 #: jaksar-webp-avif-converter.php
-msgid "https://github.com/JakSar77/image-optimalization"
+msgid "https://github.com/JakSar77/webp-avif-converter"
 msgstr ""
 
 #. Description of the plugin
