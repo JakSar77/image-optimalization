@@ -1,0 +1,155 @@
+# Deploys a release of the plugin to WordPress.org (its SVN repository).
+#
+# HOW A RELEASE GOES OUT
+#   1. Raise the version (see "Releasing to WordPress.org" in CONTRIBUTING.md), commit and push to main.
+#   2. GitHub > Releases > Draft a new release > create the tag v<version> on main > Publish release.
+#   3. The "check" job verifies the release. Then GitHub asks you to approve the deployment
+#      (environment "wordpress-org"). After you approve, the files are committed to WordPress.org.
+#
+# A manual run (Actions > Deploy to WordPress.org > Run workflow) is always a DRY RUN:
+# it does everything except the final "svn commit".
+#
+# ONE-TIME SETUP (GitHub > Settings > Environments > New environment "wordpress-org"):
+#   - Required reviewers: only yourself, so nothing is published without your click.
+#     Leave "Prevent self-review" off (you are the only reviewer).
+#   - Deployment branches and tags: "Selected branches and tags" > add a rule with Ref type "Tag"
+#     and name pattern v* (a release run has the ref refs/tags/vX.Y.Z; a Branch rule would refuse it).
+#   - Environment secrets (never repository secrets): SVN_USERNAME (your WordPress.org user name)
+#     and SVN_PASSWORD (the SVN password from your WordPress.org profile, Account & Security;
+#     not your login password). Generate it after your last manual svn commit.
+#
+# Third-party actions are pinned to a full commit SHA. Dependabot proposes updates (.github/dependabot.yml).
+
+name: Deploy to WordPress.org
+
+on:
+  release:
+    types: [released]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wordpress-org-deploy
+  cancel-in-progress: false
+
+env:
+  # The slug on WordPress.org. The GitHub repository has a different name.
+  PLUGIN_SLUG: jaksar-webp-avif-converter
+
+jobs:
+  check:
+    name: Check the release
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      already_published: ${{ steps.published.outputs.already_published }}
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: The release must come from main
+        run: |
+          if ! git merge-base --is-ancestor HEAD origin/main; then
+            echo "::error::This commit is not on the main branch. Merge it to main and create the release from there."
+            exit 1
+          fi
+
+      - name: The version must be the same everywhere
+        id: version
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: bash .github/scripts/check-version.sh
+
+      - name: Is this version on WordPress.org already?
+        id: published
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          code=$(curl -s -o /dev/null -w '%{http_code}' "https://plugins.svn.wordpress.org/${PLUGIN_SLUG}/tags/${VERSION}/" || true)
+          echo "HTTP status of tags/${VERSION}: ${code}"
+          if [ "${code}" = "200" ]; then
+            echo "::notice::Version ${VERSION} is on WordPress.org already. Nothing will be deployed."
+            echo "already_published=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "already_published=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: PHP syntax check on the oldest and the newest PHP
+        run: |
+          for php in 7.4 8.5; do
+            echo "== PHP ${php} =="
+            docker run --rm -v "${PWD}:/plugin:ro" "php:${php}-cli" sh -c 'rc=0; for f in $(find /plugin -name "*.php" -not -path "/plugin/.git/*"); do out=$(php -l "$f" 2>&1) || { echo "$out"; rc=1; }; done; exit $rc'
+          done
+
+      - name: Collect the files for WordPress.org
+        run: bash .github/scripts/assemble-plugin.sh
+
+      - name: Plugin Check
+        uses: WordPress/plugin-check-action@10857da14b6c2246d15402b3e69f777edcf8c12e # v1.1.9
+        with:
+          build-dir: build
+          slug: ${{ env.PLUGIN_SLUG }}
+          include-experimental: false
+
+  dry-run:
+    name: Dry run (nothing is published)
+    if: github.event_name == 'workflow_dispatch'
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Collect the files for WordPress.org
+        run: bash .github/scripts/assemble-plugin.sh
+
+      - name: Prepare the SVN commit without making it
+        uses: 10up/action-wordpress-plugin-deploy@54bd289b8525fd23a5c365ec369185f2966529c2 # 2.3.0
+        with:
+          dry-run: true
+        env:
+          SVN_USERNAME: dry-run
+          SVN_PASSWORD: dry-run
+          SLUG: ${{ env.PLUGIN_SLUG }}
+          VERSION: ${{ needs.check.outputs.version }}
+          BUILD_DIR: build
+          ASSETS_DIR: .wordpress-org
+
+  deploy:
+    name: Deploy to WordPress.org
+    if: github.event_name == 'release' && needs.check.outputs.already_published != 'true'
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # The environment holds the SVN secrets and the "Required reviewers" rule: the job waits for your approval.
+    environment: wordpress-org
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Collect the files for WordPress.org
+        run: bash .github/scripts/assemble-plugin.sh
+
+      - name: Commit to WordPress.org
+        uses: 10up/action-wordpress-plugin-deploy@54bd289b8525fd23a5c365ec369185f2966529c2 # 2.3.0
+        env:
+          SVN_USERNAME: ${{ secrets.SVN_USERNAME }}
+          SVN_PASSWORD: ${{ secrets.SVN_PASSWORD }}
+          SLUG: ${{ env.PLUGIN_SLUG }}
+          VERSION: ${{ needs.check.outputs.version }}
+          BUILD_DIR: build
+          ASSETS_DIR: .wordpress-org

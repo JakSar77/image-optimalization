@@ -3,7 +3,7 @@
 Plugin Name: JakSar WebP & AVIF Converter
 Plugin URI: https://github.com/JakSar77/webp-avif-converter
 Description: Convert JPG, PNG and GIF images to WebP and AVIF. Image-per-request queue, stable on large files, no cloud, no API keys.
-Version: 2.1.0
+Version: 2.1.1
 Author: Jakub Šarm
 Author URI: https://jakubsarm.eu/
 Text Domain: jaksar-webp-avif-converter
@@ -16,13 +16,14 @@ License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'JAKSAR_CONVERTER_VERSION', '2.1.0' );
+define( 'JAKSAR_CONVERTER_VERSION', '2.1.1' );
 define( 'JAKSAR_CONVERTER_FILE', __FILE__ );
 define( 'JAKSAR_CONVERTER_DIR', plugin_dir_path( __FILE__ ) );
 define( 'JAKSAR_CONVERTER_URL', plugin_dir_url( __FILE__ ) );
 define( 'JAKSAR_CONVERTER_BASENAME', plugin_basename( __FILE__ ) );
 define( 'JAKSAR_CONVERTER_DB_VERSION', '1' );
 
+require_once JAKSAR_CONVERTER_DIR . 'includes/class-i18n.php';
 require_once JAKSAR_CONVERTER_DIR . 'includes/class-settings.php';
 require_once JAKSAR_CONVERTER_DIR . 'includes/class-logger.php';
 require_once JAKSAR_CONVERTER_DIR . 'includes/class-queue.php';
@@ -50,6 +51,9 @@ require_once JAKSAR_CONVERTER_DIR . 'includes/class-plugin.php';
 
 register_activation_hook( __FILE__, [ 'Jaksar_Converter_Plugin', 'activate' ] );
 register_deactivation_hook( __FILE__, [ 'Jaksar_Converter_Plugin', 'deactivate' ] );
+
+// The translations that ship with the plugin, in languages/.
+Jaksar_Converter_I18n::register();
 
 add_action( 'plugins_loaded', static function (): void {
 	Jaksar_Converter_Plugin::instance()->boot();

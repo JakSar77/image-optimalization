@@ -1,0 +1,648 @@
+# Copyright (C) 2026 Jakub Šarm
+# This file is distributed under the GPLv2 or later.
+msgid ""
+msgstr ""
+"Project-Id-Version: JakSar WebP & AVIF Converter 2.1.0\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/jaksar-webp-avif-converter\n"
+"Last-Translator: \n"
+"Language-Team: Czech\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"POT-Creation-Date: 2026-12-11T21:10:40+00:00\n"
+"PO-Revision-Date: 2026-12-13 23:30+0100\n"
+"X-Generator: WP-CLI 2.12.0\n"
+"X-Domain: jaksar-webp-avif-converter\n"
+"Language: cs_CZ\n"
+"Plural-Forms: nplurals=3; plural=(n==1) ? 0 : (n>=2 && n<=4) ? 1 : 2;\n"
+
+#. Plugin Name of the plugin
+#: jaksar-webp-avif-converter.php
+#: includes/admin/class-admin.php:21
+#: includes/admin/class-admin.php:22
+#: includes/admin/class-admin.php:198
+#: includes/integrations/class-media-library.php:195
+msgid "JakSar WebP & AVIF Converter"
+msgstr "JakSar WebP & AVIF Converter"
+
+#. Plugin URI of the plugin
+#: jaksar-webp-avif-converter.php
+msgid "https://github.com/JakSar77/webp-avif-converter"
+msgstr "https://github.com/JakSar77/webp-avif-converter"
+
+#. Description of the plugin
+#: jaksar-webp-avif-converter.php
+msgid "Convert JPG, PNG and GIF images to WebP and AVIF. Image-per-request queue, stable on large files, no cloud, no API keys."
+msgstr "Převádějte obrázky JPG, PNG a GIF do WebP a AVIF. Fronta zpracovávající jeden obrázek na požadavek, stabilní u velkých souborů, bez cloudu, bez API klíčů."
+
+#. Author of the plugin
+#: jaksar-webp-avif-converter.php
+msgid "Jakub Šarm"
+msgstr "Jakub Šarm"
+
+#. Author URI of the plugin
+#: jaksar-webp-avif-converter.php
+msgid "https://jakubsarm.eu/"
+msgstr "https://jakubsarm.eu/"
+
+#: includes/admin/class-admin.php:34
+#: includes/admin/class-admin.php:283
+msgid "Settings"
+msgstr "Nastavení"
+
+#: includes/admin/class-admin.php:79
+msgid "Starting…"
+msgstr "Spouštění…"
+
+#: includes/admin/class-admin.php:80
+msgid "Queue is empty. Done."
+msgstr "Fronta je prázdná. Hotovo."
+
+#: includes/admin/class-admin.php:81
+msgid "Working…"
+msgstr "Probíhá zpracování…"
+
+#: includes/admin/class-admin.php:82
+#: includes/admin/class-tab-bulk.php:15
+msgid "Working in the background…"
+msgstr "Probíhá zpracování na pozadí…"
+
+#: includes/admin/class-admin.php:83
+msgid "Stopping…"
+msgstr "Zastavování…"
+
+#: includes/admin/class-admin.php:84
+msgid "Stopped."
+msgstr "Zastaveno."
+
+#: includes/admin/class-admin.php:85
+msgid "This page has expired. Please reload it."
+msgstr "Platnost této stránky vypršela. Obnovte prosím stránku."
+
+#: includes/admin/class-admin.php:86
+msgid "unknown error"
+msgstr "neznámá chyba"
+
+#: includes/admin/class-admin.php:87
+msgid "— done —"
+msgstr "– hotovo –"
+
+#: includes/admin/class-admin.php:90
+#: includes/admin/class-tab-tools.php:87
+msgid "Info"
+msgstr "Informace"
+
+#: includes/admin/class-admin.php:91
+msgid "OK"
+msgstr "OK"
+
+#: includes/admin/class-admin.php:92
+#: includes/admin/class-admin.php:266
+#: includes/admin/class-tab-queue.php:24
+msgid "Skipped"
+msgstr "Přeskočeno"
+
+#: includes/admin/class-admin.php:93
+#: includes/admin/class-admin.php:273
+#: includes/admin/class-tab-queue.php:25
+msgid "Failed"
+msgstr "Selhalo"
+
+#: includes/admin/class-admin.php:95
+msgid "Error: "
+msgstr "Chyba: "
+
+#: includes/admin/class-admin.php:96
+msgid "This will empty the queue. Continue?"
+msgstr "Tím se vyprázdní fronta. Pokračovat?"
+
+#: includes/admin/class-admin.php:97
+msgid "Pick at least one folder in the tree."
+msgstr "Vyberte ve stromu alespoň jednu složku."
+
+#: includes/admin/class-admin.php:98
+msgid "Scanning folders…"
+msgstr "Skenování složek…"
+
+#. translators: 1: number of files looked at, 2: number of images added to the queue
+#: includes/admin/class-admin.php:100
+#, php-format
+msgid "Scanned %1$d files, enqueued %2$d images."
+msgstr "Naskenováno souborů: %1$d, do fronty zařazeno obrázků: %2$d."
+
+#. translators: %d: number of images added to the queue
+#: includes/admin/class-admin.php:102
+#, php-format
+msgid "Enqueued %d items."
+msgstr "Do fronty zařazeno položek: %d."
+
+#: includes/admin/class-admin.php:103
+msgid "Nothing new to enqueue."
+msgstr "Není co nového zařadit do fronty."
+
+#. translators: %s: time that is left, for example "3 min"
+#: includes/admin/class-admin.php:105
+#, php-format
+msgid "%s left"
+msgstr "zbývá %s"
+
+#: includes/admin/class-admin.php:106
+msgid "Queue ready — press \"Start converting\"."
+msgstr "Fronta je připravena – klikněte na „Spustit převod“."
+
+#: includes/admin/class-admin.php:107
+msgid "All caught up. No pending items."
+msgstr "Vše je vyřízeno. Žádné čekající položky."
+
+#: includes/admin/class-admin.php:108
+msgid "✓ Copied"
+msgstr "✓ Zkopírováno"
+
+#: includes/admin/class-admin.php:109
+msgid "Press Ctrl+C"
+msgstr "Stiskněte Ctrl+C"
+
+#: includes/admin/class-admin.php:124
+msgid "Visitors still get the original images: with plain permalinks, WordPress writes no rules to .htaccess."
+msgstr "Návštěvníci stále dostávají původní obrázky: při základní struktuře trvalých odkazů WordPress nezapisuje do souboru .htaccess žádná pravidla."
+
+#: includes/admin/class-admin.php:126
+msgid "Choose another permalink structure"
+msgstr "Zvolte jinou strukturu trvalých odkazů"
+
+#: includes/admin/class-admin.php:152
+msgid "Settings saved."
+msgstr "Nastavení bylo uloženo."
+
+#: includes/admin/class-admin.php:202
+msgid "Convert JPG / PNG / GIF to WebP and AVIF. Stable on large files, no cloud, no API keys."
+msgstr "Převádějte JPG / PNG / GIF do WebP a AVIF. Stabilní u velkých souborů, bez cloudu, bez API klíčů."
+
+#. translators: %s: number of images waiting in the queue
+#: includes/admin/class-admin.php:212
+#, php-format
+msgid "Convert %s pending"
+msgstr "Převést čekající: %s"
+
+#: includes/admin/class-admin.php:215
+#: includes/admin/class-admin.php:284
+msgid "Bulk Convert"
+msgstr "Hromadný převod"
+
+#: includes/admin/class-admin.php:236
+msgid "Saved"
+msgstr "Ušetřeno"
+
+#: includes/admin/class-admin.php:243
+#: includes/admin/class-tab-queue.php:23
+msgid "Done"
+msgstr "Hotovo"
+
+#: includes/admin/class-admin.php:250
+#: includes/admin/class-tab-queue.php:21
+msgid "Pending"
+msgstr "Čekající"
+
+#: includes/admin/class-admin.php:257
+#: includes/admin/class-tab-general.php:102
+#: includes/admin/class-tab-queue.php:22
+msgid "Processing"
+msgstr "Zpracování"
+
+#: includes/admin/class-admin.php:285
+msgid "Queue"
+msgstr "Fronta"
+
+#: includes/admin/class-admin.php:286
+msgid "Tools"
+msgstr "Nástroje"
+
+#: includes/admin/class-tab-bulk.php:12
+msgid "Idle."
+msgstr "Nic neprobíhá."
+
+#: includes/admin/class-tab-bulk.php:17
+msgid "Queue has pending items. Press \"Start converting\"."
+msgstr "Ve frontě čekají položky. Klikněte na „Spustit převod“."
+
+#: includes/admin/class-tab-bulk.php:25
+#: includes/admin/class-tab-bulk.php:32
+msgid "Scan Media Library"
+msgstr "Skenovat knihovnu médií"
+
+#: includes/admin/class-tab-bulk.php:26
+msgid "Enqueues every image attachment and all its generated sizes."
+msgstr "Zařadí do fronty každou obrázkovou přílohu a všechny její vygenerované velikosti."
+
+#: includes/admin/class-tab-bulk.php:29
+msgid "Only images without an existing .webp/.avif sibling"
+msgstr "Pouze obrázky bez existující kopie .webp/.avif"
+
+#: includes/admin/class-tab-bulk.php:38
+msgid "Or pick folders in the uploads folder"
+msgstr "Nebo vyberte složky ve složce uploads"
+
+#: includes/admin/class-tab-bulk.php:39
+msgid "For images that are not in the Media Library, for example uploaded by FTP or created by other plugins. Pick folders inside the uploads folder; their sub-folders are included. The converted files are stored next to the originals. Images outside the uploads folder, such as those of a theme or a plugin, are not converted."
+msgstr "Pro obrázky, které nejsou v knihovně médií, například nahrané přes FTP nebo vytvořené jinými pluginy. Vyberte složky uvnitř složky uploads; jejich podsložky jsou zahrnuty. Převedené soubory se ukládají vedle originálů. Obrázky mimo složku uploads, například obrázky šablony nebo pluginu, se nepřevádějí."
+
+#: includes/admin/class-tab-bulk.php:42
+msgid "Scan selected folders"
+msgstr "Skenovat vybrané složky"
+
+#: includes/admin/class-tab-bulk.php:48
+msgid "Run the queue"
+msgstr "Spustit frontu"
+
+#: includes/admin/class-tab-bulk.php:50
+msgid "Processed one image per HTTP request. You can close this tab: WP-Cron takes over in the background, only more slowly. For fastest bulk use WP-CLI:"
+msgstr "Zpracovává se jeden obrázek na jeden HTTP požadavek. Tuto kartu můžete zavřít: WP-Cron převezme práci na pozadí, jen pomaleji. Pro nejrychlejší hromadné zpracování použijte WP-CLI:"
+
+#: includes/admin/class-tab-bulk.php:55
+msgid "Start converting"
+msgstr "Spustit převod"
+
+#: includes/admin/class-tab-bulk.php:58
+msgid "Pause"
+msgstr "Pozastavit"
+
+#: includes/admin/class-tab-bulk.php:69
+msgid "Now:"
+msgstr "Nyní:"
+
+#: includes/admin/class-tab-bulk.php:75
+msgid "No activity yet."
+msgstr "Zatím žádná aktivita."
+
+#: includes/admin/class-tab-general.php:13
+msgid "Server capabilities"
+msgstr "Možnosti serveru"
+
+#: includes/admin/class-tab-general.php:15
+msgid "Detected by running a real 1×1 encode test on your server, not just header checks."
+msgstr "Zjištěno skutečným testem kódování obrázku 1×1 na serveru, nikoli jen kontrolou deklarované podpory."
+
+#: includes/admin/class-tab-general.php:37
+msgid "Output formats"
+msgstr "Výstupní formáty"
+
+#: includes/admin/class-tab-general.php:38
+msgid "Pick the formats to generate alongside your originals. Browsers choose the best one automatically."
+msgstr "Vyberte formáty, které se mají vygenerovat vedle originálů. Prohlížeče si automaticky vyberou ten nejlepší."
+
+#: includes/admin/class-tab-general.php:41
+msgid "Generate"
+msgstr "Generovat"
+
+#: includes/admin/class-tab-general.php:48
+#: includes/admin/class-tab-general.php:56
+msgid "(not supported)"
+msgstr "(nepodporováno)"
+
+#: includes/admin/class-tab-general.php:64
+msgid "WebP quality"
+msgstr "Kvalita WebP"
+
+#: includes/admin/class-tab-general.php:65
+msgid "Higher = bigger file, better quality. 80–85 is a good balance."
+msgstr "Vyšší hodnota = větší soubor, lepší kvalita. Dobrý kompromis je 80–85."
+
+#: includes/admin/class-tab-general.php:75
+msgid "AVIF quality"
+msgstr "Kvalita AVIF"
+
+#: includes/admin/class-tab-general.php:76
+msgid "AVIF uses a different scale than WebP. 55–65 already matches WebP 80–85 quality visually."
+msgstr "AVIF používá jinou stupnici než WebP. Hodnoty 55–65 už vizuálně odpovídají kvalitě WebP 80–85."
+
+#: includes/admin/class-tab-general.php:85
+msgid "Convert extensions"
+msgstr "Převáděné přípony"
+
+#: includes/admin/class-tab-general.php:103
+msgid "How and when conversions run on your server."
+msgstr "Jak a kdy probíhají převody na serveru."
+
+#: includes/admin/class-tab-general.php:107
+msgid "Engine"
+msgstr "Knihovna pro převod"
+
+#: includes/admin/class-tab-general.php:108
+msgid "Imagick is usually better with large files. Auto picks whichever is available."
+msgstr "Imagick si obvykle lépe poradí s velkými soubory. Volba Auto použije dostupnou knihovnu."
+
+#: includes/admin/class-tab-general.php:112
+msgid "Auto (prefer Imagick)"
+msgstr "Auto (přednostně Imagick)"
+
+#: includes/admin/class-tab-general.php:120
+msgid "Convert on upload"
+msgstr "Převod při nahrání"
+
+#: includes/admin/class-tab-general.php:124
+msgid "Enqueue automatically on new uploads"
+msgstr "Automaticky zařazovat do fronty nově nahrané soubory"
+
+#: includes/admin/class-tab-general.php:126
+msgid "Runs in the background via cron. Upload itself stays snappy."
+msgstr "Probíhá na pozadí přes cron. Samotné nahrávání zůstává svižné."
+
+#: includes/admin/class-tab-general.php:131
+msgid "Skip if output is larger"
+msgstr "Přeskočit, pokud je výstupní soubor větší"
+
+#: includes/admin/class-tab-general.php:135
+msgid "Discard the converted file if it is not smaller than the original"
+msgstr "Zahodit převedený soubor, pokud není menší než originál"
+
+#: includes/admin/class-tab-general.php:142
+msgid "Max source size"
+msgstr "Max. velikost zdrojového souboru"
+
+#: includes/admin/class-tab-general.php:143
+msgid "Files above this are skipped before loading, to avoid PHP OOM on huge originals."
+msgstr "Soubory nad touto velikostí se před načtením přeskočí, aby u obrovských originálů nedošlo k vyčerpání paměti PHP (OOM)."
+
+#: includes/admin/class-tab-general.php:150
+msgid "Force convert anyway (may crash PHP)"
+msgstr "Přesto vynutit převod (může způsobit pád PHP)"
+
+#: includes/admin/class-tab-general.php:158
+msgid "Serving"
+msgstr "Doručování"
+
+#: includes/admin/class-tab-general.php:159
+msgid "Which variant visitors get. Original URLs never change."
+msgstr "Kterou variantu dostanou návštěvníci. Adresy URL originálů se nikdy nemění."
+
+#: includes/admin/class-tab-general.php:163
+msgid "Method"
+msgstr "Metoda"
+
+#: includes/admin/class-tab-general.php:164
+msgid "Apache mod_rewrite is the recommended default. For Nginx, switch to None and see the snippet in Tools."
+msgstr "Apache mod_rewrite je doporučená výchozí volba. Pro Nginx přepněte na Žádná a úryvek najdete na kartě Nástroje."
+
+#: includes/admin/class-tab-general.php:168
+msgid "Apache rewrite (.htaccess)"
+msgstr "Přepisovací pravidla Apache (.htaccess)"
+
+#: includes/admin/class-tab-general.php:169
+msgid "None — I handle it (Nginx, custom, CDN)"
+msgstr "Žádná – řeším jinde (Nginx, CDN apod.)"
+
+#: includes/admin/class-tab-general.php:171
+msgid "Browsers that support AVIF get AVIF; others get WebP; the rest get the original."
+msgstr "Prohlížeče s podporou AVIF dostanou AVIF; prohlížeče s podporou WebP dostanou WebP; ostatní dostanou originál."
+
+#: includes/admin/class-tab-general.php:178
+msgid "Logging"
+msgstr "Protokolování"
+
+#: includes/admin/class-tab-general.php:180
+#: includes/admin/class-tab-tools.php:53
+msgid "Error log"
+msgstr "Protokol chyb"
+
+#: includes/admin/class-tab-general.php:184
+msgid "Write errors and skips to the database log"
+msgstr "Zapisovat chyby a přeskočené položky do protokolu v databázi"
+
+#: includes/admin/class-tab-general.php:187
+msgid "Keep at most"
+msgstr "Uchovávat nejvýše"
+
+#: includes/admin/class-tab-general.php:189
+msgid "rows"
+msgstr "řádků"
+
+#: includes/admin/class-tab-general.php:198
+msgid "Danger zone"
+msgstr "Nebezpečná zóna"
+
+#: includes/admin/class-tab-general.php:200
+msgid "Delete originals"
+msgstr "Smazat originály"
+
+#: includes/admin/class-tab-general.php:204
+msgid "Delete JPG/PNG/GIF once all enabled formats exist"
+msgstr "Smazat JPG/PNG/GIF, jakmile existují všechny zapnuté formáty"
+
+#: includes/admin/class-tab-general.php:208
+msgid "Warning:"
+msgstr "Upozornění:"
+
+#: includes/admin/class-tab-general.php:209
+msgid "Once the originals are deleted, your pictures exist only as the converted files. Visitors reach those files through the rules this plugin writes, so the pictures stop loading when you switch the plugin off, and a browser that supports neither WebP nor AVIF shows nothing. Make a backup first, because the plugin cannot bring the originals back."
+msgstr "Po smazání originálů budou obrázky existovat jen jako převedené soubory. Návštěvníci se k těmto souborům dostanou přes pravidla, která tento plugin zapisuje, takže se obrázky po vypnutí pluginu přestanou načítat a prohlížeč, který nepodporuje WebP ani AVIF, nezobrazí nic. Nejprve si vytvořte zálohu, protože plugin originály nedokáže obnovit."
+
+#: includes/admin/class-tab-general.php:216
+msgid "Save changes"
+msgstr "Uložit změny"
+
+#: includes/admin/class-tab-queue.php:20
+msgid "All"
+msgstr "Vše"
+
+#: includes/admin/class-tab-queue.php:29
+msgid "Queue rows"
+msgstr "Řádky fronty"
+
+#: includes/admin/class-tab-queue.php:45
+msgid "Retry failed"
+msgstr "Opakovat neúspěšné"
+
+#: includes/admin/class-tab-queue.php:46
+msgid "Clear done & skipped"
+msgstr "Vymazat hotové a přeskočené"
+
+#: includes/admin/class-tab-queue.php:47
+msgid "Reset whole queue"
+msgstr "Resetovat celou frontu"
+
+#: includes/admin/class-tab-queue.php:53
+msgid "ID"
+msgstr "ID"
+
+#: includes/admin/class-tab-queue.php:54
+#: includes/admin/class-tab-tools.php:77
+msgid "File"
+msgstr "Soubor"
+
+#: includes/admin/class-tab-queue.php:55
+#: includes/admin/class-tab-tools.php:76
+msgid "Fmt"
+msgstr "Formát"
+
+#: includes/admin/class-tab-queue.php:56
+msgid "Status"
+msgstr "Stav"
+
+#: includes/admin/class-tab-queue.php:57
+msgid "Tries"
+msgstr "Pokusy"
+
+#: includes/admin/class-tab-queue.php:58
+msgid "Size before → after"
+msgstr "Velikost před → po"
+
+#: includes/admin/class-tab-queue.php:59
+#: includes/admin/class-tab-tools.php:78
+msgid "Message"
+msgstr "Zpráva"
+
+#: includes/admin/class-tab-queue.php:64
+msgid "Nothing in this filter."
+msgstr "Tomuto filtru nic neodpovídá."
+
+#: includes/admin/class-tab-tools.php:20
+msgid "Nginx snippet"
+msgstr "Konfigurační úryvek pro Nginx"
+
+#: includes/admin/class-tab-tools.php:22
+msgid "Paste into your Nginx config if you set Serving method to None. The map goes into http {}, the location into server {}."
+msgstr "Vložte do konfigurace Nginx, pokud jste metodu doručování nastavili na Žádná. Blok map patří do http {}, blok location do server {}."
+
+#: includes/admin/class-tab-tools.php:26
+msgid "Copy to clipboard"
+msgstr "Zkopírovat do schránky"
+
+#: includes/admin/class-tab-tools.php:36
+msgid "Delete output files"
+msgstr "Smazat výstupní soubory"
+
+#: includes/admin/class-tab-tools.php:38
+msgid "Removes the generated .webp / .avif files inside uploads. Originals, images you uploaded as WebP or AVIF, and files whose original no longer exists are kept. Use before uninstalling if you want a clean slate."
+msgstr "Odstraní vygenerované soubory .webp / .avif ve složce uploads. Originály, obrázky nahrané jako WebP nebo AVIF a soubory, jejichž originál už neexistuje, zůstanou zachovány. Použijte před odinstalací, pokud chcete začít načisto."
+
+#: includes/admin/class-tab-tools.php:42
+msgid "Delete all generated .webp files in uploads/?"
+msgstr "Smazat všechny vygenerované soubory .webp ve složce uploads/?"
+
+#: includes/admin/class-tab-tools.php:43
+msgid "Delete generated .webp"
+msgstr "Smazat vygenerované soubory .webp"
+
+#: includes/admin/class-tab-tools.php:46
+msgid "Delete all generated .avif files in uploads/?"
+msgstr "Smazat všechny vygenerované soubory .avif ve složce uploads/?"
+
+#: includes/admin/class-tab-tools.php:47
+msgid "Delete generated .avif"
+msgstr "Smazat vygenerované soubory .avif"
+
+#: includes/admin/class-tab-tools.php:55
+msgid "Recent conversion errors and skips. Rotates automatically."
+msgstr "Nejnovější chyby při převodu a přeskočené položky. Protokol se automaticky rotuje."
+
+#: includes/admin/class-tab-tools.php:58
+msgid "Clear log"
+msgstr "Vymazat protokol"
+
+#: includes/admin/class-tab-tools.php:66
+msgid "Log entries"
+msgstr "Záznamy protokolu"
+
+#: includes/admin/class-tab-tools.php:69
+msgid "No log entries."
+msgstr "Žádné záznamy protokolu."
+
+#: includes/admin/class-tab-tools.php:74
+msgid "When"
+msgstr "Kdy"
+
+#: includes/admin/class-tab-tools.php:75
+msgid "Level"
+msgstr "Úroveň"
+
+#: includes/admin/class-tab-tools.php:87
+msgid "Error"
+msgstr "Chyba"
+
+#. translators: 1: number of files, 2: file extension, webp or avif
+#: includes/admin/class-tab-tools.php:112
+#, php-format
+msgid "Deleted %1$d .%2$s files."
+msgstr "Smazáno souborů .%2$s: %1$d."
+
+#: includes/admin/class-tab-tools.php:117
+msgid "Log cleared."
+msgstr "Protokol byl vymazán."
+
+#: includes/class-plugin.php:65
+msgid "The plugin cannot be activated: it does not support multisite yet."
+msgstr "Plugin nelze aktivovat: zatím nepodporuje síť webů."
+
+#: includes/class-plugin.php:73
+msgid "The plugin cannot be activated: this server needs GD or Imagick with WebP or AVIF support."
+msgstr "Plugin nelze aktivovat: tento server potřebuje GD nebo Imagick s podporou WebP nebo AVIF."
+
+#: includes/class-plugin.php:81
+msgid "The plugin cannot be activated: the database did not create its table."
+msgstr "Plugin nelze aktivovat: databáze nevytvořila tabulku pluginu."
+
+#: includes/class-plugin.php:151
+msgid "Activation failed"
+msgstr "Aktivace se nezdařila"
+
+#: includes/class-plugin.php:163
+msgid "JakSar WebP & AVIF Converter does nothing while Image Optimalization or Lighter Images is active. Both are earlier names of this plugin, and an earlier version together with this one could delete converted images. Deactivate the earlier version to let JakSar WebP & AVIF Converter take over."
+msgstr "JakSar WebP & AVIF Converter nic nedělá, dokud je aktivní Image Optimalization nebo Lighter Images. Oba jsou dřívější názvy tohoto pluginu a starší verze spolu s touto by mohla smazat převedené obrázky. Deaktivujte starší verzi, aby mohl JakSar WebP & AVIF Converter převzít její práci."
+
+#: includes/class-plugin.php:174
+msgid "JakSar WebP & AVIF Converter does not support multisite yet and does nothing on this network. Please deactivate it."
+msgstr "JakSar WebP & AVIF Converter zatím nepodporuje síť webů a v této síti nic nedělá. Deaktivujte jej prosím."
+
+#: includes/integrations/class-media-library.php:36
+msgid "Optimized"
+msgstr "Optimalizováno"
+
+#: includes/integrations/class-media-library.php:61
+#: includes/integrations/class-media-library.php:202
+msgid "Not converted: outside the uploads folder"
+msgstr "Nepřevedeno: mimo složku uploads"
+
+#. translators: 1: number of sizes of the image that have a copy in this format, 2: number of all its sizes
+#: includes/integrations/class-media-library.php:94
+#: includes/integrations/class-media-library.php:107
+#, php-format
+msgid "%1$d of %2$d size"
+msgid_plural "%1$d of %2$d sizes"
+msgstr[0] "%1$d z %2$d velikosti"
+msgstr[1] "%1$d z %2$d velikostí"
+msgstr[2] "%1$d z %2$d velikostí"
+
+#: includes/integrations/class-media-library.php:135
+msgid "Regenerate"
+msgstr "Znovu vygenerovat"
+
+#: includes/integrations/class-media-library.php:174
+#: includes/integrations/class-media-library.php:247
+msgid "Regenerate WebP/AVIF"
+msgstr "Znovu vygenerovat WebP/AVIF"
+
+#: includes/integrations/class-media-library.php:224
+msgid "Size"
+msgstr "Velikost"
+
+#: includes/integrations/class-media-library.php:284
+#: includes/workers/class-ajax-worker.php:136
+msgid "Permission denied."
+msgstr "Nemáte dostatečné oprávnění."
+
+#: includes/integrations/class-media-library.php:288
+msgid "Missing attachment."
+msgstr "Chybí příloha."
+
+#: includes/integrations/class-media-library.php:294
+msgid "Attachment file not found."
+msgstr "Soubor přílohy nebyl nalezen."
+
+#: includes/workers/class-ajax-worker.php:59
+#: includes/workers/class-ajax-worker.php:154
+msgid "No target formats selected."
+msgstr "Nejsou vybrány žádné cílové formáty."
+
+#: includes/workers/class-ajax-worker.php:67
+msgid "Invalid folder."
+msgstr "Neplatná složka."

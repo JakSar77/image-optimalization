@@ -1,15 +1,15 @@
 === JakSar WebP & AVIF Converter ===
 Contributors: jaksar77
 Donate link: https://jakubsarm.eu/
-Tags: webp, avif, images, optimize, convert
+Tags: webp, avif, image-optimization, image-converter, wp-cli
 Requires at least: 5.5
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 2.1.0
+Stable tag: 2.1.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Convert JPG, PNG and GIF to WebP and AVIF. Image-per-request queue, stable on large files, no cloud, no API keys.
+Convert JPG, PNG and GIF images to smaller WebP and AVIF copies on your own server. Originals are kept by default. No cloud, no API keys.
 
 == Description ==
 
@@ -75,18 +75,9 @@ Actions: `jaksar_converter_before_convert`, `jaksar_converter_after_convert`.
 
 Source code and documentation: https://github.com/JakSar77/webp-avif-converter
 
-= Credits =
+= Bundled library =
 
-This plugin was inspired by four other plugins:
-
-* [Images to WebP](https://wordpress.org/plugins/images-to-webp/) by KubiQ
-* [Images to AVIF](https://wordpress.org/plugins/images-to-avif/) by KubiQ
-* [Image Converter for WebP](https://wordpress.org/plugins/image-converter-webp/) by badasswp
-* [Imagify](https://wordpress.org/plugins/imagify/) by WP Media
-
-JakSar WebP & AVIF Converter is an independent project by Jakub Šarm. It is not affiliated with or endorsed by the authors of these plugins.
-
-Bundled library: [jsTree](https://www.jstree.com/) 3.3.17, Copyright (c) 2014 Ivan Bozhanov, MIT License. The files in `assets/jstree/` are the unmodified minified release; its source code is at https://github.com/vakata/jstree/tree/3.3.17.
+[jsTree](https://www.jstree.com/) 3.3.17, Copyright (c) 2014 Ivan Bozhanov, MIT License. The files in `assets/jstree/` are the unmodified minified release; its source code is at https://github.com/vakata/jstree/tree/3.3.17.
 
 == Installation ==
 
@@ -116,6 +107,10 @@ No. `foo.jpg` stays `foo.jpg`. Converted files are stored as `foo.jpg.webp` and 
 Not unless you ask it to. *Delete originals* is a setting in the Settings tab and it is off by default; with it off, the originals are never touched and the plugin only adds `.webp`/`.avif` files next to them.
 
 If you turn it on, the plugin deletes an original once every enabled format exists for it. The converted files are then all that is left of the image, and they are served only by the plugin's rewrite rules (or by your Nginx snippet). Deactivate the plugin or remove the snippet and nothing serves them any more. Keep a backup of the originals before you use this option.
+
+= Does it save disk space? =
+
+No, it uses more. The plugin adds `.webp` and `.avif` copies next to your originals, so the uploads folder grows. What gets smaller is what your visitors download: a browser that understands the new formats receives the lighter copy. Only the optional *Delete originals* setting frees disk space, and it comes with the cautions in "Does the plugin delete my original images?" above.
 
 = Why was an image skipped? =
 
@@ -176,7 +171,7 @@ The WP-CLI command is `wp jaksar-converter` now (it was `wp image-optim` or `wp 
 
 = Is there an uninstall cleanup? =
 
-Deactivating: keeps everything on disk and in the DB; just removes rewrite rules.
+Deactivating: keeps your settings, the queue, the log and all generated files; it only removes the rewrite rules and stops the background job.
 Deleting: `uninstall.php` drops the queue and log tables and deletes the plugin's options. Generated `.webp`/`.avif` files on disk are kept on purpose: if you used *Delete originals*, they are the only copies of those images. Use the **Tools** tab *before* deleting the plugin if you want them gone too.
 
 = Does it track me or phone home? =
@@ -192,6 +187,9 @@ No. There is zero telemetry, no external API calls, no "ping the author" code. G
 5. Attachment edit screen — per-size conversion status and savings
 
 == Changelog ==
+
+= 2.1.1 =
+* New: Czech translation (cs_CZ), included with the plugin. The plugin now loads the translations in its `languages` folder; a translation from translate.wordpress.org still takes precedence.
 
 = 2.1.0 =
 * New name: JakSar WebP & AVIF Converter (was Lighter Images). New slug and text domain `jaksar-webp-avif-converter`, hooks `jaksar_converter_*`, WP-CLI command `wp jaksar-converter`, new option and table names. See the FAQ for switching over.

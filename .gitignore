@@ -1,6 +1,7 @@
 # Build artifacts
 dist/*.zip
 dist/_staging/
+/build/
 
 # Local settings of editors and tools
 .*/

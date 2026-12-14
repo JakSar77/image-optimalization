@@ -98,6 +98,7 @@ jaksar-webp-avif-converter/
 ├── uninstall.php                      # drop tables, delete options
 ├── includes/
 │   ├── class-plugin.php               # hlavní třída
+│   ├── class-i18n.php                 # načte překlady z languages/
 │   ├── class-settings.php             # nastavení (get/set, defaults, sanitize)
 │   ├── class-queue.php                # práce s wp_jaksar_converter_queue
 │   ├── class-logger.php               # práce s wp_jaksar_converter_log
@@ -133,7 +134,9 @@ jaksar-webp-avif-converter/
 │   ├── jstree/                        # strom složek (knihovna jsTree, MIT)
 │   └── icon.svg
 └── languages/
-    └── jaksar-webp-avif-converter.pot
+    ├── jaksar-webp-avif-converter.pot
+    ├── jaksar-webp-avif-converter-cs_CZ.po
+    └── jaksar-webp-avif-converter-cs_CZ.mo
 ```
 
 ### 4.1 Tabulka fronty

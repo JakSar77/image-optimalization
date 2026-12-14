@@ -292,13 +292,14 @@ jaksar-webp-avif-converter/
 │   ├── class-server-config.php           .htaccess rules and the Nginx snippet
 │   ├── class-folders.php                 read-only view of the folders below uploads, for the picker
 │   ├── class-logger.php                  error log
+│   ├── class-i18n.php                    loads the translations in languages/
 │   ├── converters/                       Imagick, GD and the temporary file
 │   ├── workers/                          one image per request, and the same in the background
 │   ├── integrations/                     uploads, Media Library, guard of names
 │   ├── cli/class-cli.php                 wp jaksar-converter
 │   └── admin/                            the four tabs
 ├── assets/                               admin.css, admin.js, jsTree
-└── languages/                            .pot file for translators
+└── languages/                            .pot file, Czech translation (.po, .mo)
 ```
 
 Plain `require_once`, no Composer, no build step, no framework.
@@ -407,7 +408,7 @@ Something else? [Open an issue](https://github.com/JakSar77/webp-avif-converter/
 
 ## Contributing
 
-Bug reports, ideas and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) says what helps and how to build the ZIP, [CHANGELOG.md](CHANGELOG.md) lists what has changed. Translations start from [`languages/jaksar-webp-avif-converter.pot`](languages/jaksar-webp-avif-converter.pot).
+Bug reports, ideas and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) says what helps and how to build the ZIP, [CHANGELOG.md](CHANGELOG.md) lists what has changed. A Czech translation is included. Other translations start from [`languages/jaksar-webp-avif-converter.pot`](languages/jaksar-webp-avif-converter.pot).
 
 If the plugin saved your visitors some data, a star helps others find it.
 

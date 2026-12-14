@@ -15,7 +15,7 @@ Upload these files to the `assets/` folder of your plugin's SVN repo (not the
 | `banner-772x250.png` | 772×250 | Header on plugin page |
 | `banner-1544x500.png` | 1544×500 | Retina header |
 
-`.jpg` instead of `.png` is also accepted. `icon.svg` alone is accepted too
+`.jpg` instead of `.png` is also accepted (always spell it `.jpg`, never `.jpeg`: the release script sets the image type only for `.png`, `.jpg`, `.gif` and `.svg`). `icon.svg` alone is accepted too
 (WordPress.org started supporting SVG icons in 2020), but banners must be raster.
 
 ## Exporting from SVG → PNG
@@ -66,6 +66,14 @@ Import the SVG, resize the artboard to the target size, export as PNG.
 https://cloudconvert.com/svg-to-png — pick the target resolution explicitly;
 defaults often output wrong size.
 
+## Live preview (Playground blueprint)
+
+`blueprints/blueprint.json` is the recipe of the *Live Preview* button on the plugin page. It starts a throwaway WordPress in the browser (WordPress Playground), installs the published plugin from WordPress.org by its slug and draws two sample images, so a visitor can press *Start converting*. On WordPress.org the file lives in `assets/blueprints/` (not in `trunk/`), next to the images, and every release copies this folder there. It is not part of the plugin ZIP, so a change needs no new plugin version. The release workflow, however, publishes only new versions: commit a change of this file to SVN `assets/blueprints/` by hand (or let it ride along with the next release) and keep the copy in this folder identical, because every release makes `assets/` on WordPress.org an exact copy of `dist/wp-assets/`.
+
+After a change, a committer runs *Test Preview* on the plugin page. The preview is shown to everyone only after a committer sets it to public in the *Advanced view*.
+
+Playground cannot do everything a real server does: it writes AVIF only for images of up to 262,144 pixels in total, which is 512 × 512 px (Playground issue 4687), it has no Imagick, no Apache or Nginx, and WP-Cron never runs. The blueprint is built around that: the two sample images stay under that limit (the photo is 640 × 400 px, the logo 512 × 512 px), the plugin's cron hook is cleared, and a notice in the preview says what to press.
+
 ## Committing to WordPress.org SVN
 
 Once your plugin submission is approved, WP.org gives you an SVN repo like
@@ -107,6 +115,13 @@ These source files are licensed GPL v2 or later together with the plugin. The
 embed fonts. Viewers will render system UI sans-serif (Segoe UI on Windows,
 SF Pro on macOS, etc.). If you want perfect cross-platform typography, open
 `banner.svg` in a design tool and convert the text to paths before exporting.
+
+## Photographs in the screenshots
+
+The test photographs shown in the screenshots come from NASA, whose media are generally not subject to copyright
+(see the NASA media usage guidelines, https://www.nasa.gov/nasa-brand-center/images-and-media/). Screenshot 5
+shows a gallinule with two chicks (`purple-gallinule-with-chicks.jpg` in the Media Library). Its source is NASA
+according to the author; the exact NASA image ID or link was not recorded, so add it here when it is found.
 
 ## GitHub social preview
 

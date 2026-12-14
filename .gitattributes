@@ -3,3 +3,13 @@
 
 # Third-party files stay exactly as published
 assets/jstree/** -text
+
+# Shell scripts run on Linux (GitHub Actions) and in Git Bash: they must keep LF line endings
+*.sh text eol=lf
+
+# The Playground blueprint is published byte for byte, so it keeps LF on every checkout
+dist/wp-assets/blueprints/*.json text eol=lf
+
+# Translations: the compiled .mo is binary, the .po keeps LF so that msgfmt reads it the same way everywhere
+languages/*.mo binary
+languages/*.po text eol=lf

@@ -14,20 +14,6 @@ the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See
 License in the LICENSE file for more details.
 
 
-Inspiration
------------
-
-This plugin was inspired by four WordPress plugins:
-
-- Images to WebP by KubiQ, https://wordpress.org/plugins/images-to-webp/
-- Images to AVIF by KubiQ, https://wordpress.org/plugins/images-to-avif/
-- Image Converter for WebP by badasswp, https://wordpress.org/plugins/image-converter-webp/
-- Imagify by WP Media, https://wordpress.org/plugins/imagify/
-
-JakSar WebP & AVIF Converter is an independent project. It is not affiliated with or endorsed by the authors of
-these plugins.
-
-
 Bundled third-party code
 ------------------------
 

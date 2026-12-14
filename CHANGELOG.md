@@ -6,6 +6,14 @@ project adheres loosely to [Semantic Versioning](https://semver.org/spec/v2.0.0.
 
 The same changelog in WordPress.org readme format lives in `readme.txt`.
 
+## [2.1.1] — 2026-12-14
+
+### Added
+- Czech translation (`cs_CZ`) in `languages/`.
+- The plugin loads the translations in its own `languages/` folder
+  (`includes/class-i18n.php`). A language pack from translate.wordpress.org
+  still takes precedence over the bundled files.
+
 ## [2.1.0] — 2026-12-11
 
 ### Changed

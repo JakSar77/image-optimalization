@@ -1,0 +1,47 @@
+{
+  "$schema": "https://playground.wordpress.net/blueprint-schema.json",
+  "landingPage": "/wp-admin/upload.php?page=jaksar-webp-avif-converter&tab=bulk",
+  "preferredVersions": {
+    "php": "8.3",
+    "wp": "latest"
+  },
+  "features": {
+    "networking": false
+  },
+  "steps": [
+    {
+      "step": "login",
+      "username": "admin",
+      "password": "password"
+    },
+    {
+      "step": "installPlugin",
+      "pluginData": {
+        "resource": "wordpress.org/plugins",
+        "slug": "jaksar-webp-avif-converter"
+      },
+      "options": {
+        "activate": true
+      }
+    },
+    {
+      "step": "setSiteOptions",
+      "options": {
+        "blogname": "JakSar WebP & AVIF Converter live preview"
+      }
+    },
+    {
+      "step": "mkdir",
+      "path": "/wordpress/wp-content/mu-plugins"
+    },
+    {
+      "step": "writeFile",
+      "path": "/wordpress/wp-content/mu-plugins/jaksar-preview-notice.php",
+      "data": "<?php\n/*\nPlugin Name: Live preview notice\nDescription: Only in the Playground preview of JakSar WebP & AVIF Converter. Tells visitors what to click.\n*/\nadd_action( 'admin_notices', function () {\n\tif ( ! isset( $_GET['page'] ) || 'jaksar-webp-avif-converter' !== sanitize_key( wp_unslash( $_GET['page'] ) ) ) {\n\t\treturn;\n\t}\n\t$limited = false;\n\tif ( function_exists( 'imageavif' ) ) {\n\t\tob_start();\n\t\t$ok      = @imageavif( imagecreatetruecolor( 520, 520 ), null, 60 );\n\t\t$limited = ! $ok || '' === ob_get_clean();\n\t}\n\techo '<div class=\"notice notice-info\"><p><strong>Live preview.</strong> This is a throwaway WordPress that runs in your browser, and the images you add stay in it. Press <em>Start converting</em> to turn the sample images, drawn for this demo, into WebP and AVIF. Then open <em>Media &rarr; Library</em>. Nothing runs in the background here, so converting always starts with that button.';\n\tif ( $limited ) {\n\t\techo ' The PHP of this sandbox writes AVIF only for images up to 512 &times; 512 px (<a href=\"https://github.com/WordPress/wordpress-playground/issues/4687\" target=\"_blank\" rel=\"noopener\">Playground issue 4687</a>), so a larger image you add here gets WebP and a failed AVIF row. A real server has no such limit.';\n\t}\n\techo '</p></div>';\n} );\n"
+    },
+    {
+      "step": "runPHP",
+      "code": "<?php\n// Live preview of JakSar WebP & AVIF Converter: two sample images, drawn right here with PHP's GD, go into the Media Library.\nrequire_once '/wordpress/wp-load.php';\nrequire_once ABSPATH . 'wp-admin/includes/image.php';\n\n// A made-up mountain lake at sunrise, 640 x 400 px, with film grain so that it compresses like a photo does.\nfunction jwac_photo( $w, $h ) {\n\tmt_srand( 77 );\n\t$im = imagecreatetruecolor( $w, $h );\n\t$hz = (int) ( $h * 0.6 );\n\tfor ( $y = 0; $y < $hz; $y++ ) {\n\t\t$t = $y / $hz;\n\t\timageline( $im, 0, $y, $w, $y, imagecolorallocate( $im, (int) ( 24 + 226 * $t * $t ), (int) ( 48 + 150 * $t ), (int) ( 110 + 70 * $t - 70 * $t * $t ) ) );\n\t}\n\tfor ( $r = (int) ( $h * 0.5 ); $r > 3; $r -= 4 ) {\n\t\timagefilledellipse( $im, (int) ( $w * 0.7 ), $hz - (int) ( $h * 0.05 ), 2 * $r, 2 * $r, imagecolorallocatealpha( $im, 255, 205, 140, 126 - (int) ( 100 * ( 1 - $r / ( $h * 0.5 ) ) ) ) );\n\t}\n\t$ridges = array(\n\t\tarray( 0.50, 0.16, 96, 84, 134 ),\n\t\tarray( 0.56, 0.12, 62, 64, 104 ),\n\t\tarray( 0.62, 0.10, 30, 42, 64 ),\n\t);\n\tforeach ( $ridges as $i => $m ) {\n\t\t$pts = array( 0, $hz );\n\t\tfor ( $x = 0; $x <= $w; $x += 4 ) {\n\t\t\t$pts[] = $x;\n\t\t\t$pts[] = (int) ( $h * $m[0] - sin( $x / 70 + $i * 1.7 ) * $h * $m[1] * 0.5 - sin( $x / 23 + $i ) * $h * 0.02 - mt_rand( 0, 3 ) );\n\t\t}\n\t\t$pts[] = $w;\n\t\t$pts[] = $hz;\n\t\t$col = imagecolorallocate( $im, $m[2], $m[3], $m[4] );\n\t\tif ( PHP_VERSION_ID >= 80000 ) {\n\t\t\timagefilledpolygon( $im, $pts, $col );\n\t\t} else {\n\t\t\timagefilledpolygon( $im, $pts, count( $pts ) / 2, $col );\n\t\t}\n\t}\n\timagecopyresampled( $im, $im, 0, $hz, 0, $hz - 1, $w, $h - $hz, $w, -( $h - $hz ) );\n\timagefilledrectangle( $im, 0, $hz, $w, $h, imagecolorallocatealpha( $im, 10, 34, 70, 72 ) );\n\tfor ( $n = 0; $n < 260; $n++ ) {\n\t\t$y = mt_rand( $hz + 2, $h - 1 );\n\t\t$x = mt_rand( 0, $w );\n\t\timageline( $im, $x, $y, $x + mt_rand( 8, 40 ), $y, imagecolorallocatealpha( $im, 255, 235, 200, mt_rand( 90, 120 ) ) );\n\t}\n\tfor ( $n = 0; $n < $w * $h * 0.45; $n++ ) {\n\t\t$x = mt_rand( 0, $w - 1 );\n\t\t$y = mt_rand( 0, $h - 1 );\n\t\t$v = mt_rand( -16, 16 );\n\t\t$c = imagecolorat( $im, $x, $y );\n\t\timagesetpixel( $im, $x, $y, ( max( 0, min( 255, ( ( $c >> 16 ) & 255 ) + $v ) ) << 16 ) | ( max( 0, min( 255, ( ( $c >> 8 ) & 255 ) + $v ) ) << 8 ) | max( 0, min( 255, ( $c & 255 ) + $v ) ) );\n\t}\n\treturn $im;\n}\n\n// A made-up round logo on a transparent background, 512 x 512 px, a PNG with an alpha channel.\nfunction jwac_logo( $s ) {\n\t$im = imagecreatetruecolor( $s, $s );\n\timagealphablending( $im, false );\n\timagesavealpha( $im, true );\n\timagefill( $im, 0, 0, imagecolorallocatealpha( $im, 0, 0, 0, 127 ) );\n\timagealphablending( $im, true );\n\tfor ( $i = 18; $i > 0; $i-- ) {\n\t\timagefilledellipse( $im, (int) ( $s / 2 ), (int) ( $s / 2 + 14 ), (int) ( $s * 0.8 + $i * 4 ), (int) ( $s * 0.8 + $i * 4 ), imagecolorallocatealpha( $im, 20, 24, 70, 124 ) );\n\t}\n\tfor ( $r = (int) ( $s * 0.4 ); $r > 0; $r-- ) {\n\t\t$t = 1 - $r / ( $s * 0.4 );\n\t\timagefilledellipse( $im, (int) ( $s / 2 ), (int) ( $s / 2 ), 2 * $r, 2 * $r, imagecolorallocate( $im, (int) ( 20 + 90 * $t ), (int) ( 150 - 60 * $t ), (int) ( 190 + 40 * $t ) ) );\n\t}\n\t$white = imagecolorallocate( $im, 255, 255, 255 );\n\t$pts   = array( (int) ( $s * 0.22 ), (int) ( $s * 0.66 ), (int) ( $s * 0.42 ), (int) ( $s * 0.36 ), (int) ( $s * 0.56 ), (int) ( $s * 0.56 ), (int) ( $s * 0.66 ), (int) ( $s * 0.44 ), (int) ( $s * 0.8 ), (int) ( $s * 0.66 ) );\n\tif ( PHP_VERSION_ID >= 80000 ) {\n\t\timagefilledpolygon( $im, $pts, $white );\n\t} else {\n\t\timagefilledpolygon( $im, $pts, 5, $white );\n\t}\n\timagefilledellipse( $im, (int) ( $s * 0.62 ), (int) ( $s * 0.3 ), (int) ( $s * 0.1 ), (int) ( $s * 0.1 ), $white );\n\tmt_srand( 5 );\n\tfor ( $n = 0; $n < $s * $s * 0.25; $n++ ) {\n\t\t$x = mt_rand( (int) ( $s * 0.1 ), (int) ( $s * 0.9 ) );\n\t\t$y = mt_rand( (int) ( $s * 0.1 ), (int) ( $s * 0.9 ) );\n\t\tif ( ( ( $x - $s / 2 ) ** 2 + ( $y - $s / 2 ) ** 2 ) < ( $s * 0.4 ) ** 2 ) {\n\t\t\timagesetpixel( $im, $x, $y, imagecolorallocatealpha( $im, mt_rand( 0, 255 ), mt_rand( 0, 255 ), mt_rand( 0, 255 ), 112 ) );\n\t\t}\n\t}\n\treturn $im;\n}\n\nfunction jwac_add( $im, $name, $mime, $title, $alt ) {\n\t$dir = wp_upload_dir();\n\twp_mkdir_p( $dir['path'] );\n\t$file = $dir['path'] . '/' . wp_unique_filename( $dir['path'], $name );\n\tif ( 'image/png' === $mime ) {\n\t\timagepng( $im, $file, 6 );\n\t} else {\n\t\timagejpeg( $im, $file, 92 );\n\t}\n\t$id = wp_insert_attachment( array( 'post_mime_type' => $mime, 'post_title' => $title, 'post_status' => 'inherit' ), $file );\n\tupdate_post_meta( $id, '_wp_attachment_image_alt', $alt );\n\twp_update_attachment_metadata( $id, wp_generate_attachment_metadata( $id, $file ) );\n}\n\njwac_add( jwac_photo( 640, 400 ), 'sample-lake.jpg', 'image/jpeg', 'Sample photo (drawn for this demo)', 'A made-up mountain lake at sunrise' );\njwac_add( jwac_logo( 512 ), 'sample-logo.png', 'image/png', 'Sample logo with transparency (drawn for this demo)', 'A made-up round logo on a transparent background' );\n\n// WP-Cron never runs in Playground (DISABLE_WP_CRON is true there). The plugin has just booked its background call for the\n// queue it filled above, and the Bulk tab would say \"Working in the background\" for a call that will never come.\nwp_clear_scheduled_hook( 'jaksar_converter_cron_tick' );\n"
+    }
+  ]
+}
