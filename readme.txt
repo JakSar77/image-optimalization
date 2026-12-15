@@ -1,11 +1,11 @@
 === JakSar WebP & AVIF Converter ===
 Contributors: jaksar77
 Donate link: https://jakubsarm.eu/
-Tags: webp, avif, image-optimization, image-converter, wp-cli
+Tags: webp, avif, webp-converter, image-converter, wp-cli
 Requires at least: 5.5
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 2.1.1
+Stable tag: 2.1.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -49,10 +49,11 @@ Converting a whole library is heavy work for a web server. The plugin is built a
 * AVIF preferred over WebP when the browser supports both
 * Error log with rotation
 * Queue tab (retry failed, clear done, reset all)
+* **Serving check**: asks your site for one of its own converted images, the way a browser does, and tells you whether the server really hands out the copy, whether a cache or CDN in front of it respects the Accept header, and what to change if not. In the Tools tab, in WP-CLI and in Site Health
 * Tools tab to delete the generated `.webp` / `.avif` files at once (uploaded WebP/AVIF images are kept)
 * Media Library row action "Regenerate WebP/AVIF" per attachment
 * Attachment edit screen shows a status table for every image size
-* WP-CLI: `wp jaksar-converter stats|queue|enqueue_media|enqueue_folder|run|convert|retry_failed|clear_done|reset`
+* WP-CLI: `wp jaksar-converter stats|queue|check|enqueue_media|enqueue_folder|run|convert|retry_failed|clear_done|reset`
 * Parallel-worker-safe queue (atomic claim with retry on race loss)
 * Real capability probe (1×1 encode test, made in memory) — correctly disables AVIF on servers that claim support but lack a runtime AV1 codec
 * GPLv2, no tracking, no telemetry, no API keys
@@ -132,6 +133,14 @@ Yes — choose *Serving method: None* in settings, then copy the ready-to-paste 
 
 Not with the default settings: the originals are still in place and are simply served again. With Nginx the snippet keeps working until you remove it yourself. It is different if you turned on *Delete originals*, because then the converted files are all that is left and nothing leads to them once the plugin is off. Keep a backup of the originals before you use that option.
 
+= How do I know that visitors get the converted images? =
+
+Converting is only half of the work: the web server has to answer the address of an image with its copy, and nothing says so when it does not. Visitors simply keep getting the heavy original. Open the **Tools** tab and click *Run the check* (or run `wp jaksar-converter check`).
+
+The plugin asks the site for one of its own converted images per format, the way a browser does, and shows what comes back: whether the copy is handed out, whether a browser that does not ask for it still gets the original, whether the answers carry `Vary: Accept`, and whether a cache or CDN in front of the site (Cloudflare, for example) keeps one answer for everybody. If something is wrong, it says what to change. It reads one image per format and changes nothing. The result of the last run also shows up on the Site Health screen of WordPress.
+
+Some hosts do not let a site call itself. The check then says so, and says nothing about your visitors: open an image of your site in a browser and look at its type under Network in the developer tools. Under WP-CLI the Apache rules may not be in `.htaccess` yet (see above), so a failure right after `wp plugin activate` can be only that.
+
 = Does it work with Cloudflare? =
 
 Yes, but Cloudflare ignores the `Accept` header by default and would give everybody the variant the first visitor got. Create a Cache Rule for the paths of your images (`jpg`, `jpeg`, `png`, `gif`) and either use its *Vary* setting to vary by `Accept` for `image/avif` and `image/webp`, or bypass the cache for them. Both work on the free plan. Purge the cache afterwards.
@@ -187,6 +196,11 @@ No. There is zero telemetry, no external API calls, no "ping the author" code. G
 5. Attachment edit screen — per-size conversion status and savings
 
 == Changelog ==
+
+= 2.1.2 =
+* New: *Check that visitors get the converted images* in the Tools tab and `wp jaksar-converter check`. The plugin asks the site for one of its own converted images, as a browser does, and reports whether the server hands out the copy, whether the original still goes to a browser that does not ask for it, whether the answers say `Vary: Accept`, and whether a cache or CDN in front of the site ignores the Accept header. It gives advice for Apache, Nginx and caches, and changes nothing.
+* New: the result of the last check is shown in Site Health. Saving the settings forgets it, because it was about the settings before.
+* Readme: the tag `webp-converter` replaces `image-optimization`.
 
 = 2.1.1 =
 * New: Czech translation (cs_CZ), included with the plugin. The plugin now loads the translations in its `languages` folder; a translation from translate.wordpress.org still takes precedence.

@@ -23,3 +23,4 @@ delete_site_option( 'jaksar_converter_active' );
 delete_site_option( 'jaksar_converter_db_version' );
 delete_site_option( 'jaksar_converter_rules_version' );
 delete_site_option( 'jaksar_converter_capabilities' );
+delete_site_option( 'jaksar_converter_serving_check' );

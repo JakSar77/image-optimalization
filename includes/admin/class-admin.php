@@ -149,6 +149,8 @@ final class Jaksar_Converter_Admin {
 			}
 			Jaksar_Converter_Settings::save( $input );
 			Jaksar_Converter_Server_Config::flush();
+			// What the last check found was about the settings before these.
+			Jaksar_Converter_Serving_Check::forget();
 			echo '<div class="notice notice-success is-dismissible"><p>' . esc_html__( 'Settings saved.', 'jaksar-webp-avif-converter' ) . '</p></div>';
 		}
 

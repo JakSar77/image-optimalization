@@ -9,7 +9,7 @@ Add-Type -AssemblyName System.IO.Compression
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 
 $root    = Split-Path -Parent $PSScriptRoot
-$version = '2.1.1'
+$version = '2.1.2'
 $zipPath = Join-Path $PSScriptRoot "jaksar-webp-avif-converter-$version.zip"
 $pluginFolder = 'jaksar-webp-avif-converter'
 

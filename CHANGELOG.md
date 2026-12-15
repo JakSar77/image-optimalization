@@ -6,6 +6,29 @@ project adheres loosely to [Semantic Versioning](https://semver.org/spec/v2.0.0.
 
 The same changelog in WordPress.org readme format lives in `readme.txt`.
 
+## [2.1.2] — 2026-12-15
+
+### Added
+- **Serving check.** The Tools tab has a *Check that visitors get the converted
+  images* card, and there is `wp jaksar-converter check` (exit code 1 when visitors
+  do not get the copies). The plugin requests one converted image per format from
+  its own site with the `Accept` header of a browser that knows the format, and
+  then once with `*/*`. It reports whether the copy comes back, whether the
+  original still goes to a browser that does not ask for it, whether the answers
+  carry `Vary: Accept`, and whether a cache or CDN in front of the site keeps one
+  answer for everybody (the second request gets the copy the first one left
+  behind). The advice depends on what was found: Nginx without the snippet, plain
+  permalinks, rules missing from `.htaccess`, a cache that ignores `Accept`. It
+  reads, changes nothing, and says "cannot check" when the site cannot call
+  itself.
+- The result of the last check is a test in Site Health. The test makes no
+  request of its own, it shows the stored result. Saving the settings forgets
+  the result, because it was about the settings before.
+- `includes/class-serving-check.php`; `uninstall.php` deletes the stored result.
+
+### Changed
+- Readme: the tag `webp-converter` replaces `image-optimization`.
+
 ## [2.1.1] — 2026-12-14
 
 ### Added

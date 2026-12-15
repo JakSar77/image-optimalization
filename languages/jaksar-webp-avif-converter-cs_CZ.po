@@ -1,26 +1,24 @@
-# Copyright (C) 2026 Jakub Šarm
-# This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: JakSar WebP & AVIF Converter 2.1.0\n"
+"Project-Id-Version: JakSar WebP & AVIF Converter 2.1.2\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/jaksar-webp-avif-converter\n"
 "Last-Translator: \n"
 "Language-Team: Czech\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-11T21:10:40+00:00\n"
-"PO-Revision-Date: 2026-12-13 23:30+0100\n"
+"POT-Creation-Date: 2026-12-15T10:19:22+00:00\n"
+"PO-Revision-Date: 2026-12-15 12:00+0100\n"
+"Language: cs_CZ\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: jaksar-webp-avif-converter\n"
-"Language: cs_CZ\n"
 "Plural-Forms: nplurals=3; plural=(n==1) ? 0 : (n>=2 && n<=4) ? 1 : 2;\n"
 
 #. Plugin Name of the plugin
 #: jaksar-webp-avif-converter.php
 #: includes/admin/class-admin.php:21
 #: includes/admin/class-admin.php:22
-#: includes/admin/class-admin.php:198
+#: includes/admin/class-admin.php:200
 #: includes/integrations/class-media-library.php:195
 msgid "JakSar WebP & AVIF Converter"
 msgstr "JakSar WebP & AVIF Converter"
@@ -46,7 +44,7 @@ msgid "https://jakubsarm.eu/"
 msgstr "https://jakubsarm.eu/"
 
 #: includes/admin/class-admin.php:34
-#: includes/admin/class-admin.php:283
+#: includes/admin/class-admin.php:285
 msgid "Settings"
 msgstr "Nastavení"
 
@@ -88,22 +86,23 @@ msgid "— done —"
 msgstr "– hotovo –"
 
 #: includes/admin/class-admin.php:90
-#: includes/admin/class-tab-tools.php:87
+#: includes/admin/class-tab-tools.php:89
 msgid "Info"
 msgstr "Informace"
 
 #: includes/admin/class-admin.php:91
+#: includes/admin/class-tab-tools.php:110
 msgid "OK"
 msgstr "OK"
 
 #: includes/admin/class-admin.php:92
-#: includes/admin/class-admin.php:266
+#: includes/admin/class-admin.php:268
 #: includes/admin/class-tab-queue.php:24
 msgid "Skipped"
 msgstr "Přeskočeno"
 
 #: includes/admin/class-admin.php:93
-#: includes/admin/class-admin.php:273
+#: includes/admin/class-admin.php:275
 #: includes/admin/class-tab-queue.php:25
 msgid "Failed"
 msgstr "Selhalo"
@@ -170,50 +169,50 @@ msgstr "Návštěvníci stále dostávají původní obrázky: při základní s
 msgid "Choose another permalink structure"
 msgstr "Zvolte jinou strukturu trvalých odkazů"
 
-#: includes/admin/class-admin.php:152
+#: includes/admin/class-admin.php:154
 msgid "Settings saved."
 msgstr "Nastavení bylo uloženo."
 
-#: includes/admin/class-admin.php:202
+#: includes/admin/class-admin.php:204
 msgid "Convert JPG / PNG / GIF to WebP and AVIF. Stable on large files, no cloud, no API keys."
 msgstr "Převádějte JPG / PNG / GIF do WebP a AVIF. Stabilní u velkých souborů, bez cloudu, bez API klíčů."
 
 #. translators: %s: number of images waiting in the queue
-#: includes/admin/class-admin.php:212
+#: includes/admin/class-admin.php:214
 #, php-format
 msgid "Convert %s pending"
 msgstr "Převést čekající: %s"
 
-#: includes/admin/class-admin.php:215
-#: includes/admin/class-admin.php:284
+#: includes/admin/class-admin.php:217
+#: includes/admin/class-admin.php:286
 msgid "Bulk Convert"
 msgstr "Hromadný převod"
 
-#: includes/admin/class-admin.php:236
+#: includes/admin/class-admin.php:238
 msgid "Saved"
 msgstr "Ušetřeno"
 
-#: includes/admin/class-admin.php:243
+#: includes/admin/class-admin.php:245
 #: includes/admin/class-tab-queue.php:23
 msgid "Done"
 msgstr "Hotovo"
 
-#: includes/admin/class-admin.php:250
+#: includes/admin/class-admin.php:252
 #: includes/admin/class-tab-queue.php:21
 msgid "Pending"
 msgstr "Čekající"
 
-#: includes/admin/class-admin.php:257
+#: includes/admin/class-admin.php:259
 #: includes/admin/class-tab-general.php:102
 #: includes/admin/class-tab-queue.php:22
 msgid "Processing"
 msgstr "Zpracování"
 
-#: includes/admin/class-admin.php:285
+#: includes/admin/class-admin.php:287
 msgid "Queue"
 msgstr "Fronta"
 
-#: includes/admin/class-admin.php:286
+#: includes/admin/class-admin.php:288
 msgid "Tools"
 msgstr "Nástroje"
 
@@ -400,7 +399,7 @@ msgid "Logging"
 msgstr "Protokolování"
 
 #: includes/admin/class-tab-general.php:180
-#: includes/admin/class-tab-tools.php:53
+#: includes/admin/class-tab-tools.php:55
 msgid "Error log"
 msgstr "Protokol chyb"
 
@@ -465,12 +464,12 @@ msgid "ID"
 msgstr "ID"
 
 #: includes/admin/class-tab-queue.php:54
-#: includes/admin/class-tab-tools.php:77
+#: includes/admin/class-tab-tools.php:79
 msgid "File"
 msgstr "Soubor"
 
 #: includes/admin/class-tab-queue.php:55
-#: includes/admin/class-tab-tools.php:76
+#: includes/admin/class-tab-tools.php:78
 msgid "Fmt"
 msgstr "Formát"
 
@@ -487,7 +486,7 @@ msgid "Size before → after"
 msgstr "Velikost před → po"
 
 #: includes/admin/class-tab-queue.php:59
-#: includes/admin/class-tab-tools.php:78
+#: includes/admin/class-tab-tools.php:80
 msgid "Message"
 msgstr "Zpráva"
 
@@ -495,77 +494,77 @@ msgstr "Zpráva"
 msgid "Nothing in this filter."
 msgstr "Tomuto filtru nic neodpovídá."
 
-#: includes/admin/class-tab-tools.php:20
+#: includes/admin/class-tab-tools.php:22
 msgid "Nginx snippet"
 msgstr "Konfigurační úryvek pro Nginx"
 
-#: includes/admin/class-tab-tools.php:22
+#: includes/admin/class-tab-tools.php:24
 msgid "Paste into your Nginx config if you set Serving method to None. The map goes into http {}, the location into server {}."
 msgstr "Vložte do konfigurace Nginx, pokud jste metodu doručování nastavili na Žádná. Blok map patří do http {}, blok location do server {}."
 
-#: includes/admin/class-tab-tools.php:26
+#: includes/admin/class-tab-tools.php:28
 msgid "Copy to clipboard"
 msgstr "Zkopírovat do schránky"
 
-#: includes/admin/class-tab-tools.php:36
+#: includes/admin/class-tab-tools.php:38
 msgid "Delete output files"
 msgstr "Smazat výstupní soubory"
 
-#: includes/admin/class-tab-tools.php:38
+#: includes/admin/class-tab-tools.php:40
 msgid "Removes the generated .webp / .avif files inside uploads. Originals, images you uploaded as WebP or AVIF, and files whose original no longer exists are kept. Use before uninstalling if you want a clean slate."
 msgstr "Odstraní vygenerované soubory .webp / .avif ve složce uploads. Originály, obrázky nahrané jako WebP nebo AVIF a soubory, jejichž originál už neexistuje, zůstanou zachovány. Použijte před odinstalací, pokud chcete začít načisto."
 
-#: includes/admin/class-tab-tools.php:42
+#: includes/admin/class-tab-tools.php:44
 msgid "Delete all generated .webp files in uploads/?"
 msgstr "Smazat všechny vygenerované soubory .webp ve složce uploads/?"
 
-#: includes/admin/class-tab-tools.php:43
+#: includes/admin/class-tab-tools.php:45
 msgid "Delete generated .webp"
 msgstr "Smazat vygenerované soubory .webp"
 
-#: includes/admin/class-tab-tools.php:46
+#: includes/admin/class-tab-tools.php:48
 msgid "Delete all generated .avif files in uploads/?"
 msgstr "Smazat všechny vygenerované soubory .avif ve složce uploads/?"
 
-#: includes/admin/class-tab-tools.php:47
+#: includes/admin/class-tab-tools.php:49
 msgid "Delete generated .avif"
 msgstr "Smazat vygenerované soubory .avif"
 
-#: includes/admin/class-tab-tools.php:55
+#: includes/admin/class-tab-tools.php:57
 msgid "Recent conversion errors and skips. Rotates automatically."
 msgstr "Nejnovější chyby při převodu a přeskočené položky. Protokol se automaticky rotuje."
 
-#: includes/admin/class-tab-tools.php:58
+#: includes/admin/class-tab-tools.php:60
 msgid "Clear log"
 msgstr "Vymazat protokol"
 
-#: includes/admin/class-tab-tools.php:66
+#: includes/admin/class-tab-tools.php:68
 msgid "Log entries"
 msgstr "Záznamy protokolu"
 
-#: includes/admin/class-tab-tools.php:69
+#: includes/admin/class-tab-tools.php:71
 msgid "No log entries."
 msgstr "Žádné záznamy protokolu."
 
-#: includes/admin/class-tab-tools.php:74
+#: includes/admin/class-tab-tools.php:76
 msgid "When"
 msgstr "Kdy"
 
-#: includes/admin/class-tab-tools.php:75
+#: includes/admin/class-tab-tools.php:77
 msgid "Level"
 msgstr "Úroveň"
 
-#: includes/admin/class-tab-tools.php:87
+#: includes/admin/class-tab-tools.php:89
 msgid "Error"
 msgstr "Chyba"
 
 #. translators: 1: number of files, 2: file extension, webp or avif
-#: includes/admin/class-tab-tools.php:112
+#: includes/admin/class-tab-tools.php:181
 #, php-format
 msgid "Deleted %1$d .%2$s files."
 msgstr "Smazáno souborů .%2$s: %1$d."
 
-#: includes/admin/class-tab-tools.php:117
+#: includes/admin/class-tab-tools.php:186
 msgid "Log cleared."
 msgstr "Protokol byl vymazán."
 
@@ -581,15 +580,15 @@ msgstr "Plugin nelze aktivovat: tento server potřebuje GD nebo Imagick s podpor
 msgid "The plugin cannot be activated: the database did not create its table."
 msgstr "Plugin nelze aktivovat: databáze nevytvořila tabulku pluginu."
 
-#: includes/class-plugin.php:151
+#: includes/class-plugin.php:156
 msgid "Activation failed"
 msgstr "Aktivace se nezdařila"
 
-#: includes/class-plugin.php:163
+#: includes/class-plugin.php:168
 msgid "JakSar WebP & AVIF Converter does nothing while Image Optimalization or Lighter Images is active. Both are earlier names of this plugin, and an earlier version together with this one could delete converted images. Deactivate the earlier version to let JakSar WebP & AVIF Converter take over."
 msgstr "JakSar WebP & AVIF Converter nic nedělá, dokud je aktivní Image Optimalization nebo Lighter Images. Oba jsou dřívější názvy tohoto pluginu a starší verze spolu s touto by mohla smazat převedené obrázky. Deaktivujte starší verzi, aby mohl JakSar WebP & AVIF Converter převzít její práci."
 
-#: includes/class-plugin.php:174
+#: includes/class-plugin.php:179
 msgid "JakSar WebP & AVIF Converter does not support multisite yet and does nothing on this network. Please deactivate it."
 msgstr "JakSar WebP & AVIF Converter zatím nepodporuje síť webů a v této síti nic nedělá. Deaktivujte jej prosím."
 
@@ -646,3 +645,175 @@ msgstr "Nejsou vybrány žádné cílové formáty."
 #: includes/workers/class-ajax-worker.php:67
 msgid "Invalid folder."
 msgstr "Neplatná složka."
+
+#: includes/admin/class-tab-tools.php:111
+msgid "Warning"
+msgstr "Upozornění"
+
+#: includes/admin/class-tab-tools.php:112
+msgid "Problem"
+msgstr "Problém"
+
+#: includes/admin/class-tab-tools.php:113
+#: includes/admin/class-tab-tools.php:114
+msgid "Not checked"
+msgstr "Nezkontrolováno"
+
+#: includes/admin/class-tab-tools.php:120
+msgid "Check that visitors get the converted images"
+msgstr "Ověřit, že návštěvníci dostávají převedené obrázky"
+
+#: includes/admin/class-tab-tools.php:122
+msgid "Asks this site for one of its own converted images, the way a browser does, and shows what the server answers. Converting is only half of the work: the web server has to hand out the copy. The check changes nothing."
+msgstr "Požádá tento web o jeden z jeho vlastních převedených obrázků, stejně jako to dělá prohlížeč, a ukáže, co server odpoví. Převod je jen polovina práce: webový server musí kopii také doručit. Kontrola nic nemění."
+
+#: includes/admin/class-tab-tools.php:125
+msgid "Run the check"
+msgstr "Spustit kontrolu"
+
+#. translators: %s: date and time of the check
+#. translators: %s: date and time of the last check
+#: includes/admin/class-tab-tools.php:157
+#: includes/class-serving-check.php:129
+#, php-format
+msgid "Checked on %s."
+msgstr "Zkontrolováno: %s."
+
+#: includes/class-serving-check.php:103
+msgid "JakSar WebP & AVIF Converter serves the converted images"
+msgstr "JakSar WebP & AVIF Converter doručuje převedené obrázky"
+
+#: includes/class-serving-check.php:134
+msgid "The converted images are served"
+msgstr "Převedené obrázky se doručují"
+
+#: includes/class-serving-check.php:135
+msgid "The converted images may not reach your visitors"
+msgstr "Převedené obrázky se k návštěvníkům nemusí dostat"
+
+#: includes/class-serving-check.php:138
+msgid "Performance"
+msgstr "Výkon"
+
+#: includes/class-serving-check.php:145
+msgid "Run the check again"
+msgstr "Spustit kontrolu znovu"
+
+#: includes/class-serving-check.php:158
+msgid "No format can be made on this server, so there is nothing to serve."
+msgstr "Tento server neumí vytvořit žádný formát, takže není co doručovat."
+
+#. translators: %s: format, WebP or AVIF
+#: includes/class-serving-check.php:171
+#, php-format
+msgid "%s: no converted image to ask for yet."
+msgstr "%s: zatím není žádný převedený obrázek, o který by šlo požádat."
+
+#: includes/class-serving-check.php:208
+msgid "Convert at least one image first, then run the check again."
+msgstr "Nejdřív převeďte alespoň jeden obrázek a pak kontrolu spusťte znovu."
+
+#: includes/class-serving-check.php:214
+msgid "The server hands out the converted copies."
+msgstr "Server doručuje převedené kopie."
+
+#: includes/class-serving-check.php:218
+msgid "Visitors do not get the converted copies. Converting more images will not help until this is fixed."
+msgstr "Návštěvníci převedené kopie nedostávají. Dokud se to nespraví, další převody nepomohou."
+
+#: includes/class-serving-check.php:219
+msgid "The copies are handed out, but a cache in front of the site could mix them up."
+msgstr "Kopie se doručují, ale cache před webem by je mohla zaměnit."
+
+#. translators: 1: format, WebP or AVIF, 2: HTTP status code, for example 404
+#: includes/class-serving-check.php:298
+#, php-format
+msgid "%1$s: the address of the image answered with status %2$d, not with the file."
+msgstr "%1$s: adresa obrázku odpověděla stavem %2$d, ne souborem."
+
+#. translators: 1: format, WebP or AVIF, 2: type the server answered with, for example image/webp
+#: includes/class-serving-check.php:305
+#, php-format
+msgid "%1$s: the server answered with %2$s, a copy in another format. A cache in front of the site ignores the Accept header."
+msgstr "%1$s: server odpověděl typem %2$s, tedy kopií v jiném formátu. Cache před webem ignoruje hlavičku Accept."
+
+#: includes/class-serving-check.php:309
+msgid "no type"
+msgstr "bez typu"
+
+#. translators: 1: format, WebP or AVIF, 2: type the server answered with, for example image/jpeg
+#: includes/class-serving-check.php:312
+#, php-format
+msgid "%1$s: the copy exists, but the server answered with %2$s."
+msgstr "%1$s: kopie existuje, ale odpověď serveru je: %2$s."
+
+#. translators: %s: format, WebP or AVIF
+#: includes/class-serving-check.php:316
+#, php-format
+msgid "%s: a browser that understands it gets the converted copy."
+msgstr "%s: prohlížeč, který tento formát umí, dostane převedenou kopii."
+
+#: includes/class-serving-check.php:320
+msgid "The answer with a converted copy does not say that it depends on the Accept header (no \"Vary: Accept\")."
+msgstr "Odpověď s převedenou kopií neříká, že závisí na hlavičce Accept (chybí „Vary: Accept“)."
+
+#. translators: %s: format, WebP or AVIF
+#: includes/class-serving-check.php:336
+#, php-format
+msgid "%s: a browser that does not ask for it got the converted copy as well. A cache in front of the site ignores the Accept header."
+msgstr "%s: prohlížeč, který o tento formát nežádá, dostal převedenou kopii také. Cache před webem ignoruje hlavičku Accept."
+
+#. translators: %s: format, WebP or AVIF
+#: includes/class-serving-check.php:342
+#, php-format
+msgid "%s: a browser that does not ask for it gets the original."
+msgstr "%s: prohlížeč, který o tento formát nežádá, dostane originál."
+
+#: includes/class-serving-check.php:345
+msgid "The original is answered without \"Vary: Accept\", so a cache could keep it for browsers that ask for the copy."
+msgstr "Originál se odesílá bez „Vary: Accept“, takže by ho cache mohla uchovat i pro prohlížeče, které žádají o kopii."
+
+#: includes/class-serving-check.php:413
+#: includes/class-serving-check.php:421
+msgid "a cache"
+msgstr "cache"
+
+#. translators: %s: name of the cache or CDN, for example Cloudflare
+#: includes/class-serving-check.php:454
+#, php-format
+msgid "The answers come through %s. Make it vary the cache by the Accept header, or leave images out of the cache, and purge it afterwards. The FAQ explains it for Cloudflare."
+msgstr "Odpovědi procházejí přes %s. Nastavte, aby cache rozlišovala podle hlavičky Accept, nebo z ní obrázky vyřaďte, a potom ji vymažte. Postup pro Cloudflare najdete v často kladených otázkách."
+
+#: includes/class-serving-check.php:455
+msgid "A cache in front of the site keeps one answer for everybody. Make it vary the cache by the Accept header, or leave images out of the cache, and purge it afterwards."
+msgstr "Cache před webem uchovává jednu odpověď pro všechny. Nastavte, aby rozlišovala podle hlavičky Accept, nebo z ní obrázky vyřaďte, a potom ji vymažte."
+
+#: includes/class-serving-check.php:457
+msgid "The server did not add \"Vary: Accept\". Without it a cache or CDN may hand a copy to a browser that cannot show it. On Apache, enable mod_headers; on Nginx, use the snippet from the Tools tab, which adds the header."
+msgstr "Server nepřidal „Vary: Accept“. Bez ní může cache nebo CDN poslat kopii prohlížeči, který ji nezobrazí. Na Apache zapněte mod_headers, na Nginx použijte úryvek z karty Nástroje, který hlavičku přidává."
+
+#: includes/class-serving-check.php:472
+msgid "This server runs Nginx, which does not read .htaccess. Set Serving method to None in the Settings tab and paste the snippet from the Tools tab into your Nginx configuration."
+msgstr "Tento server používá Nginx, který .htaccess nečte. Na kartě Nastavení nastavte Doručování → Metoda na Žádná a vložte úryvek z karty Nástroje do konfigurace Nginx."
+
+#: includes/class-serving-check.php:474
+msgid "Serving method is None, so the plugin writes no rules. Paste the Nginx snippet from the Tools tab into your server configuration, or set Serving method to Apache rules."
+msgstr "Metoda doručování je Žádná, takže plugin nezapisuje žádná pravidla. Vložte úryvek pro Nginx z karty Nástroje do konfigurace serveru, nebo nastavte metodu na Přepisovací pravidla Apache."
+
+#: includes/class-serving-check.php:477
+msgid "Plain permalinks are on, and with them WordPress writes no rules to .htaccess. Choose another structure under Settings → Permalinks."
+msgstr "Jsou zapnuté základní trvalé odkazy a WordPress s nimi do .htaccess žádná pravidla nezapisuje. Zvolte jinou strukturu v Nastavení → Trvalé odkazy."
+
+#: includes/class-serving-check.php:480
+msgid "Check that the Apache rules are in .htaccess (between \"# BEGIN JakSar WebP & AVIF Converter\" and \"# END JakSar WebP & AVIF Converter\"), that mod_rewrite is on and that the site may use .htaccess (AllowOverride All). Saving the Settings tab writes the rules again."
+msgstr "Zkontrolujte, že jsou pravidla Apache v .htaccess (mezi „# BEGIN JakSar WebP & AVIF Converter“ a „# END JakSar WebP & AVIF Converter“), že je zapnutý mod_rewrite a že web smí používat .htaccess (AllowOverride All). Uložení karty Nastavení pravidla zapíše znovu."
+
+#. translators: %s: name of the cache or CDN, for example Cloudflare
+#: includes/class-serving-check.php:496
+#, php-format
+msgid "The answers come through %s, and it handled the Accept header correctly."
+msgstr "Odpovědi procházejí přes %s a hlavička Accept se zpracovala správně."
+
+#: includes/class-serving-check.php:505
+msgid "The site could not call itself. Some hosts block that. It does not say whether visitors get the converted copies: open an image of your site in a browser and look at its type under Network in the developer tools."
+msgstr "Web se nedokázal zavolat sám na sebe. Některé hostingy to blokují. Neříká to nic o tom, zda návštěvníci kopie dostávají: otevřete obrázek ze svého webu v prohlížeči a podívejte se na jeho typ v nástrojích pro vývojáře na kartě Síť (Network)."

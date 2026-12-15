@@ -104,6 +104,7 @@ final class Jaksar_Converter_Plugin {
 
 	private function register_common(): void {
 		Jaksar_Converter_Server_Config::register();
+		Jaksar_Converter_Serving_Check::register();
 		Jaksar_Converter_Variants::register();
 		Jaksar_Converter_Attachment_Guard::register();
 		Jaksar_Converter_Upload_Hook::register();

@@ -15,6 +15,8 @@ final class Jaksar_Converter_Tab_Tools {
 
 		<div class="io-grid">
 
+			<?php $this->render_check_card(); ?>
+
 			<!-- Nginx snippet card -->
 			<div class="io-card" style="grid-column: 1 / -1;">
 				<h3 class="io-card__title"><span class="dashicons dashicons-editor-code" aria-hidden="true"></span><?php esc_html_e( 'Nginx snippet', 'jaksar-webp-avif-converter' ); ?></h3>
@@ -99,8 +101,75 @@ final class Jaksar_Converter_Tab_Tools {
 		<?php
 	}
 
+	/**
+	 * The card that checks whether visitors get the converted copies, with the result of the last run.
+	 */
+	private function render_check_card(): void {
+		$check = Jaksar_Converter_Serving_Check::last();
+		$marks = [
+			Jaksar_Converter_Serving_Check::STATUS_OK          => [ 'dashicons-yes-alt', '#46b450', __( 'OK', 'jaksar-webp-avif-converter' ) ],
+			Jaksar_Converter_Serving_Check::STATUS_WARNING     => [ 'dashicons-warning', '#dba617', __( 'Warning', 'jaksar-webp-avif-converter' ) ],
+			Jaksar_Converter_Serving_Check::STATUS_ERROR       => [ 'dashicons-dismiss', '#d63638', __( 'Problem', 'jaksar-webp-avif-converter' ) ],
+			Jaksar_Converter_Serving_Check::STATUS_NO_SAMPLE   => [ 'dashicons-minus', '#6b7280', __( 'Not checked', 'jaksar-webp-avif-converter' ) ],
+			Jaksar_Converter_Serving_Check::STATUS_UNAVAILABLE => [ 'dashicons-minus', '#6b7280', __( 'Not checked', 'jaksar-webp-avif-converter' ) ],
+		];
+		?>
+		<form method="post" action="" style="grid-column: 1 / -1; margin: 0;">
+			<?php wp_nonce_field( 'jaksar_converter_tools' ); ?>
+			<div class="io-card">
+				<h3 class="io-card__title"><span class="dashicons dashicons-yes-alt" aria-hidden="true"></span><?php esc_html_e( 'Check that visitors get the converted images', 'jaksar-webp-avif-converter' ); ?></h3>
+				<p class="io-card__desc">
+					<?php esc_html_e( 'Asks this site for one of its own converted images, the way a browser does, and shows what the server answers. Converting is only half of the work: the web server has to hand out the copy. The check changes nothing.', 'jaksar-webp-avif-converter' ); ?>
+				</p>
+				<p>
+					<button type="submit" name="jaksar_converter_tools_action" value="check_serving" class="button button-primary"><?php esc_html_e( 'Run the check', 'jaksar-webp-avif-converter' ); ?></button>
+				</p>
+
+				<?php if ( null !== $check ) : ?>
+					<?php $mark = $marks[ $check['status'] ] ?? $marks[ Jaksar_Converter_Serving_Check::STATUS_UNAVAILABLE ]; ?>
+					<div aria-live="polite">
+						<p style="font-weight:600;margin-bottom:6px">
+							<span class="dashicons <?php echo esc_attr( $mark[0] ); ?>" style="color:<?php echo esc_attr( $mark[1] ); ?>" aria-hidden="true"></span>
+							<span class="screen-reader-text"><?php echo esc_html( $mark[2] ); ?>: </span>
+							<?php echo esc_html( (string) $check['summary'] ); ?>
+						</p>
+
+						<?php if ( ! empty( $check['checks'] ) ) : ?>
+							<ul style="margin:0 0 8px 0">
+								<?php foreach ( $check['checks'] as $line ) : ?>
+									<?php $line_mark = $marks[ $line['status'] ] ?? $marks[ Jaksar_Converter_Serving_Check::STATUS_UNAVAILABLE ]; ?>
+									<li>
+										<span class="dashicons <?php echo esc_attr( $line_mark[0] ); ?>" style="color:<?php echo esc_attr( $line_mark[1] ); ?>" aria-hidden="true"></span>
+										<span class="screen-reader-text"><?php echo esc_html( $line_mark[2] ); ?>: </span>
+										<?php echo esc_html( (string) $line['message'] ); ?>
+									</li>
+								<?php endforeach; ?>
+							</ul>
+						<?php endif; ?>
+
+						<?php foreach ( (array) $check['advice'] as $advice ) : ?>
+							<p style="margin:6px 0"><?php echo esc_html( (string) $advice ); ?></p>
+						<?php endforeach; ?>
+
+						<p style="color:#6b7280;margin:8px 0 0">
+							<?php
+							/* translators: %s: date and time of the check */
+							printf( esc_html__( 'Checked on %s.', 'jaksar-webp-avif-converter' ), esc_html( wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), (int) $check['time'] ) ) );
+							?>
+						</p>
+					</div>
+				<?php endif; ?>
+			</div>
+		</form>
+		<?php
+	}
+
 	private function handle_action( string $action ): void {
 		switch ( $action ) {
+			case 'check_serving':
+				// The result is shown by the card, which reads what the run has just kept.
+				Jaksar_Converter_Serving_Check::run();
+				break;
 			case 'delete_webp':
 			case 'delete_avif':
 				$ext     = $action === 'delete_webp' ? 'webp' : 'avif';

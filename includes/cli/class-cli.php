@@ -44,6 +44,45 @@ final class Jaksar_Converter_CLI {
 	}
 
 	/**
+	 * Check that this site hands out the converted copies of its images.
+	 *
+	 * Asks the site for one converted image per format, the way a browser does, and says what the server answers. It
+	 * changes nothing. Exits with an error when visitors do not get the copies.
+	 *
+	 * Under WP-CLI the Apache rules may not be in .htaccess yet (see "wp plugin activate" in the FAQ), so a failure right
+	 * after an activation by WP-CLI can be only that: visit any wp-admin screen and run the check again.
+	 *
+	 * ## EXAMPLES
+	 *
+	 *     wp jaksar-converter check
+	 *
+	 * @when after_wp_load
+	 */
+	public function check(): void {
+		$result = Jaksar_Converter_Serving_Check::run();
+
+		foreach ( $result['checks'] as $line ) {
+			WP_CLI::log( sprintf( '[%s] %s', $line['status'], $line['message'] ) );
+		}
+
+		foreach ( $result['advice'] as $advice ) {
+			WP_CLI::log( '> ' . $advice );
+		}
+
+		switch ( $result['status'] ) {
+			case Jaksar_Converter_Serving_Check::STATUS_OK:
+				WP_CLI::success( $result['summary'] );
+				break;
+			case Jaksar_Converter_Serving_Check::STATUS_ERROR:
+				WP_CLI::error( $result['summary'] );
+				break;
+			default:
+				// A cache that could mix the copies up, a site that cannot call itself, nothing converted yet.
+				WP_CLI::warning( $result['summary'] );
+		}
+	}
+
+	/**
 	 * Show the last N queue rows.
 	 *
 	 * ## OPTIONS

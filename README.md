@@ -160,6 +160,18 @@ One address now has three possible answers, and any cache in front of the site h
 
 Purge the cache once afterwards. On Apache, the rules send `Vary: Accept` with the originals as well as with the converted files, since version 2.0.1. The `Header merge Vary Accept` lines that version 2.0.0 needed for the originals can go.
 
+### Checking that it works
+
+Converting an image is only half of the work. If the server does not hand out the copy (Nginx without the snippet, rules that Apache does not read, a cache that ignores `Accept`), nothing breaks and nothing says so: visitors keep getting the original. The **Tools** tab has a card for this, and so has WP-CLI:
+
+```bash
+wp jaksar-converter check
+```
+
+The plugin requests one converted image per format from its own site, once as a browser that knows the format and once as one that does not, and reports what the server answers: the copy or the original, the `Vary: Accept` header, and a cache or CDN that keeps one answer for everybody. It changes nothing and reads only images of the uploads folder. When something is wrong it says what to change, and `wp jaksar-converter check` exits with 1. The result of the last run is also a test on the Site Health screen of WordPress, and saving the settings forgets it.
+
+Some hosts do not let a site call itself. The check then says that it cannot judge, which tells you nothing about your visitors. Under WP-CLI the Apache rules may not be in `.htaccess` yet (see above), so a failure right after `wp plugin activate` can be only that.
+
 ## WP-CLI
 
 ```bash
@@ -167,6 +179,7 @@ wp jaksar-converter enqueue_media --only-missing                         # the w
 wp jaksar-converter enqueue_folder 2026/12 --only-missing                # a folder inside the uploads folder
 wp jaksar-converter run                                                  # work until the queue is empty
 wp jaksar-converter stats
+wp jaksar-converter check                                                # do visitors get the converted copies?
 ```
 
 Several workers can share the queue. Six of them in the background, independent of your SSH session:
@@ -184,6 +197,7 @@ One worker per processor core is plenty.
 | Command | What it does |
 |---|---|
 | `stats` | Counts by state and the bytes saved |
+| `check` | Asks the site for its own converted images and says whether visitors get the copies; exit code 1 if they do not |
 | `queue [--status=<status>] [--limit=<n>]` | Lists the latest rows of the queue |
 | `enqueue_media [--only-missing]` | Queues the Media Library with all generated sizes |
 | `enqueue_folder <path> [--only-missing]` | Queues a folder including its subfolders. The path is relative to the uploads folder, or absolute and inside it |
@@ -290,6 +304,7 @@ jaksar-webp-avif-converter/
 │   ├── class-variants.php                the only place that deletes originals and copies
 │   ├── class-variant-file.php            tells complete files from truncated ones
 │   ├── class-server-config.php           .htaccess rules and the Nginx snippet
+│   ├── class-serving-check.php           asks the site for its own copies and judges the answer
 │   ├── class-folders.php                 read-only view of the folders below uploads, for the picker
 │   ├── class-logger.php                  error log
 │   ├── class-i18n.php                    loads the translations in languages/

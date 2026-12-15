@@ -2,14 +2,14 @@
 # This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: JakSar WebP & AVIF Converter 2.1.0\n"
+"Project-Id-Version: JakSar WebP & AVIF Converter 2.1.2\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/jaksar-webp-avif-converter\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-11T21:10:40+00:00\n"
+"POT-Creation-Date: 2026-12-15T10:19:22+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: jaksar-webp-avif-converter\n"
@@ -18,7 +18,7 @@ msgstr ""
 #: jaksar-webp-avif-converter.php
 #: includes/admin/class-admin.php:21
 #: includes/admin/class-admin.php:22
-#: includes/admin/class-admin.php:198
+#: includes/admin/class-admin.php:200
 #: includes/integrations/class-media-library.php:195
 msgid "JakSar WebP & AVIF Converter"
 msgstr ""
@@ -44,7 +44,7 @@ msgid "https://jakubsarm.eu/"
 msgstr ""
 
 #: includes/admin/class-admin.php:34
-#: includes/admin/class-admin.php:283
+#: includes/admin/class-admin.php:285
 msgid "Settings"
 msgstr ""
 
@@ -86,22 +86,23 @@ msgid "— done —"
 msgstr ""
 
 #: includes/admin/class-admin.php:90
-#: includes/admin/class-tab-tools.php:87
+#: includes/admin/class-tab-tools.php:89
 msgid "Info"
 msgstr ""
 
 #: includes/admin/class-admin.php:91
+#: includes/admin/class-tab-tools.php:110
 msgid "OK"
 msgstr ""
 
 #: includes/admin/class-admin.php:92
-#: includes/admin/class-admin.php:266
+#: includes/admin/class-admin.php:268
 #: includes/admin/class-tab-queue.php:24
 msgid "Skipped"
 msgstr ""
 
 #: includes/admin/class-admin.php:93
-#: includes/admin/class-admin.php:273
+#: includes/admin/class-admin.php:275
 #: includes/admin/class-tab-queue.php:25
 msgid "Failed"
 msgstr ""
@@ -168,50 +169,50 @@ msgstr ""
 msgid "Choose another permalink structure"
 msgstr ""
 
-#: includes/admin/class-admin.php:152
+#: includes/admin/class-admin.php:154
 msgid "Settings saved."
 msgstr ""
 
-#: includes/admin/class-admin.php:202
+#: includes/admin/class-admin.php:204
 msgid "Convert JPG / PNG / GIF to WebP and AVIF. Stable on large files, no cloud, no API keys."
 msgstr ""
 
 #. translators: %s: number of images waiting in the queue
-#: includes/admin/class-admin.php:212
+#: includes/admin/class-admin.php:214
 #, php-format
 msgid "Convert %s pending"
 msgstr ""
 
-#: includes/admin/class-admin.php:215
-#: includes/admin/class-admin.php:284
+#: includes/admin/class-admin.php:217
+#: includes/admin/class-admin.php:286
 msgid "Bulk Convert"
 msgstr ""
 
-#: includes/admin/class-admin.php:236
+#: includes/admin/class-admin.php:238
 msgid "Saved"
 msgstr ""
 
-#: includes/admin/class-admin.php:243
+#: includes/admin/class-admin.php:245
 #: includes/admin/class-tab-queue.php:23
 msgid "Done"
 msgstr ""
 
-#: includes/admin/class-admin.php:250
+#: includes/admin/class-admin.php:252
 #: includes/admin/class-tab-queue.php:21
 msgid "Pending"
 msgstr ""
 
-#: includes/admin/class-admin.php:257
+#: includes/admin/class-admin.php:259
 #: includes/admin/class-tab-general.php:102
 #: includes/admin/class-tab-queue.php:22
 msgid "Processing"
 msgstr ""
 
-#: includes/admin/class-admin.php:285
+#: includes/admin/class-admin.php:287
 msgid "Queue"
 msgstr ""
 
-#: includes/admin/class-admin.php:286
+#: includes/admin/class-admin.php:288
 msgid "Tools"
 msgstr ""
 
@@ -398,7 +399,7 @@ msgid "Logging"
 msgstr ""
 
 #: includes/admin/class-tab-general.php:180
-#: includes/admin/class-tab-tools.php:53
+#: includes/admin/class-tab-tools.php:55
 msgid "Error log"
 msgstr ""
 
@@ -463,12 +464,12 @@ msgid "ID"
 msgstr ""
 
 #: includes/admin/class-tab-queue.php:54
-#: includes/admin/class-tab-tools.php:77
+#: includes/admin/class-tab-tools.php:79
 msgid "File"
 msgstr ""
 
 #: includes/admin/class-tab-queue.php:55
-#: includes/admin/class-tab-tools.php:76
+#: includes/admin/class-tab-tools.php:78
 msgid "Fmt"
 msgstr ""
 
@@ -485,7 +486,7 @@ msgid "Size before → after"
 msgstr ""
 
 #: includes/admin/class-tab-queue.php:59
-#: includes/admin/class-tab-tools.php:78
+#: includes/admin/class-tab-tools.php:80
 msgid "Message"
 msgstr ""
 
@@ -493,77 +494,110 @@ msgstr ""
 msgid "Nothing in this filter."
 msgstr ""
 
-#: includes/admin/class-tab-tools.php:20
+#: includes/admin/class-tab-tools.php:22
 msgid "Nginx snippet"
 msgstr ""
 
-#: includes/admin/class-tab-tools.php:22
+#: includes/admin/class-tab-tools.php:24
 msgid "Paste into your Nginx config if you set Serving method to None. The map goes into http {}, the location into server {}."
 msgstr ""
 
-#: includes/admin/class-tab-tools.php:26
+#: includes/admin/class-tab-tools.php:28
 msgid "Copy to clipboard"
 msgstr ""
 
-#: includes/admin/class-tab-tools.php:36
+#: includes/admin/class-tab-tools.php:38
 msgid "Delete output files"
 msgstr ""
 
-#: includes/admin/class-tab-tools.php:38
+#: includes/admin/class-tab-tools.php:40
 msgid "Removes the generated .webp / .avif files inside uploads. Originals, images you uploaded as WebP or AVIF, and files whose original no longer exists are kept. Use before uninstalling if you want a clean slate."
 msgstr ""
 
-#: includes/admin/class-tab-tools.php:42
+#: includes/admin/class-tab-tools.php:44
 msgid "Delete all generated .webp files in uploads/?"
 msgstr ""
 
-#: includes/admin/class-tab-tools.php:43
+#: includes/admin/class-tab-tools.php:45
 msgid "Delete generated .webp"
 msgstr ""
 
-#: includes/admin/class-tab-tools.php:46
+#: includes/admin/class-tab-tools.php:48
 msgid "Delete all generated .avif files in uploads/?"
 msgstr ""
 
-#: includes/admin/class-tab-tools.php:47
+#: includes/admin/class-tab-tools.php:49
 msgid "Delete generated .avif"
 msgstr ""
 
-#: includes/admin/class-tab-tools.php:55
+#: includes/admin/class-tab-tools.php:57
 msgid "Recent conversion errors and skips. Rotates automatically."
 msgstr ""
 
-#: includes/admin/class-tab-tools.php:58
+#: includes/admin/class-tab-tools.php:60
 msgid "Clear log"
 msgstr ""
 
-#: includes/admin/class-tab-tools.php:66
+#: includes/admin/class-tab-tools.php:68
 msgid "Log entries"
 msgstr ""
 
-#: includes/admin/class-tab-tools.php:69
+#: includes/admin/class-tab-tools.php:71
 msgid "No log entries."
 msgstr ""
 
-#: includes/admin/class-tab-tools.php:74
+#: includes/admin/class-tab-tools.php:76
 msgid "When"
 msgstr ""
 
-#: includes/admin/class-tab-tools.php:75
+#: includes/admin/class-tab-tools.php:77
 msgid "Level"
 msgstr ""
 
-#: includes/admin/class-tab-tools.php:87
+#: includes/admin/class-tab-tools.php:89
 msgid "Error"
 msgstr ""
 
-#. translators: 1: number of files, 2: file extension, webp or avif
+#: includes/admin/class-tab-tools.php:111
+msgid "Warning"
+msgstr ""
+
 #: includes/admin/class-tab-tools.php:112
+msgid "Problem"
+msgstr ""
+
+#: includes/admin/class-tab-tools.php:113
+#: includes/admin/class-tab-tools.php:114
+msgid "Not checked"
+msgstr ""
+
+#: includes/admin/class-tab-tools.php:120
+msgid "Check that visitors get the converted images"
+msgstr ""
+
+#: includes/admin/class-tab-tools.php:122
+msgid "Asks this site for one of its own converted images, the way a browser does, and shows what the server answers. Converting is only half of the work: the web server has to hand out the copy. The check changes nothing."
+msgstr ""
+
+#: includes/admin/class-tab-tools.php:125
+msgid "Run the check"
+msgstr ""
+
+#. translators: %s: date and time of the check
+#. translators: %s: date and time of the last check
+#: includes/admin/class-tab-tools.php:157
+#: includes/class-serving-check.php:129
+#, php-format
+msgid "Checked on %s."
+msgstr ""
+
+#. translators: 1: number of files, 2: file extension, webp or avif
+#: includes/admin/class-tab-tools.php:181
 #, php-format
 msgid "Deleted %1$d .%2$s files."
 msgstr ""
 
-#: includes/admin/class-tab-tools.php:117
+#: includes/admin/class-tab-tools.php:186
 msgid "Log cleared."
 msgstr ""
 
@@ -579,16 +613,155 @@ msgstr ""
 msgid "The plugin cannot be activated: the database did not create its table."
 msgstr ""
 
-#: includes/class-plugin.php:151
+#: includes/class-plugin.php:156
 msgid "Activation failed"
 msgstr ""
 
-#: includes/class-plugin.php:163
+#: includes/class-plugin.php:168
 msgid "JakSar WebP & AVIF Converter does nothing while Image Optimalization or Lighter Images is active. Both are earlier names of this plugin, and an earlier version together with this one could delete converted images. Deactivate the earlier version to let JakSar WebP & AVIF Converter take over."
 msgstr ""
 
-#: includes/class-plugin.php:174
+#: includes/class-plugin.php:179
 msgid "JakSar WebP & AVIF Converter does not support multisite yet and does nothing on this network. Please deactivate it."
+msgstr ""
+
+#: includes/class-serving-check.php:103
+msgid "JakSar WebP & AVIF Converter serves the converted images"
+msgstr ""
+
+#: includes/class-serving-check.php:134
+msgid "The converted images are served"
+msgstr ""
+
+#: includes/class-serving-check.php:135
+msgid "The converted images may not reach your visitors"
+msgstr ""
+
+#: includes/class-serving-check.php:138
+msgid "Performance"
+msgstr ""
+
+#: includes/class-serving-check.php:145
+msgid "Run the check again"
+msgstr ""
+
+#: includes/class-serving-check.php:158
+msgid "No format can be made on this server, so there is nothing to serve."
+msgstr ""
+
+#. translators: %s: format, WebP or AVIF
+#: includes/class-serving-check.php:171
+#, php-format
+msgid "%s: no converted image to ask for yet."
+msgstr ""
+
+#: includes/class-serving-check.php:208
+msgid "Convert at least one image first, then run the check again."
+msgstr ""
+
+#: includes/class-serving-check.php:214
+msgid "The server hands out the converted copies."
+msgstr ""
+
+#: includes/class-serving-check.php:218
+msgid "Visitors do not get the converted copies. Converting more images will not help until this is fixed."
+msgstr ""
+
+#: includes/class-serving-check.php:219
+msgid "The copies are handed out, but a cache in front of the site could mix them up."
+msgstr ""
+
+#. translators: 1: format, WebP or AVIF, 2: HTTP status code, for example 404
+#: includes/class-serving-check.php:298
+#, php-format
+msgid "%1$s: the address of the image answered with status %2$d, not with the file."
+msgstr ""
+
+#. translators: 1: format, WebP or AVIF, 2: type the server answered with, for example image/webp
+#: includes/class-serving-check.php:305
+#, php-format
+msgid "%1$s: the server answered with %2$s, a copy in another format. A cache in front of the site ignores the Accept header."
+msgstr ""
+
+#: includes/class-serving-check.php:309
+msgid "no type"
+msgstr ""
+
+#. translators: 1: format, WebP or AVIF, 2: type the server answered with, for example image/jpeg
+#: includes/class-serving-check.php:312
+#, php-format
+msgid "%1$s: the copy exists, but the server answered with %2$s."
+msgstr ""
+
+#. translators: %s: format, WebP or AVIF
+#: includes/class-serving-check.php:316
+#, php-format
+msgid "%s: a browser that understands it gets the converted copy."
+msgstr ""
+
+#: includes/class-serving-check.php:320
+msgid "The answer with a converted copy does not say that it depends on the Accept header (no \"Vary: Accept\")."
+msgstr ""
+
+#. translators: %s: format, WebP or AVIF
+#: includes/class-serving-check.php:336
+#, php-format
+msgid "%s: a browser that does not ask for it got the converted copy as well. A cache in front of the site ignores the Accept header."
+msgstr ""
+
+#. translators: %s: format, WebP or AVIF
+#: includes/class-serving-check.php:342
+#, php-format
+msgid "%s: a browser that does not ask for it gets the original."
+msgstr ""
+
+#: includes/class-serving-check.php:345
+msgid "The original is answered without \"Vary: Accept\", so a cache could keep it for browsers that ask for the copy."
+msgstr ""
+
+#: includes/class-serving-check.php:413
+#: includes/class-serving-check.php:421
+msgid "a cache"
+msgstr ""
+
+#. translators: %s: name of the cache or CDN, for example Cloudflare
+#: includes/class-serving-check.php:454
+#, php-format
+msgid "The answers come through %s. Make it vary the cache by the Accept header, or leave images out of the cache, and purge it afterwards. The FAQ explains it for Cloudflare."
+msgstr ""
+
+#: includes/class-serving-check.php:455
+msgid "A cache in front of the site keeps one answer for everybody. Make it vary the cache by the Accept header, or leave images out of the cache, and purge it afterwards."
+msgstr ""
+
+#: includes/class-serving-check.php:457
+msgid "The server did not add \"Vary: Accept\". Without it a cache or CDN may hand a copy to a browser that cannot show it. On Apache, enable mod_headers; on Nginx, use the snippet from the Tools tab, which adds the header."
+msgstr ""
+
+#: includes/class-serving-check.php:472
+msgid "This server runs Nginx, which does not read .htaccess. Set Serving method to None in the Settings tab and paste the snippet from the Tools tab into your Nginx configuration."
+msgstr ""
+
+#: includes/class-serving-check.php:474
+msgid "Serving method is None, so the plugin writes no rules. Paste the Nginx snippet from the Tools tab into your server configuration, or set Serving method to Apache rules."
+msgstr ""
+
+#: includes/class-serving-check.php:477
+msgid "Plain permalinks are on, and with them WordPress writes no rules to .htaccess. Choose another structure under Settings → Permalinks."
+msgstr ""
+
+#: includes/class-serving-check.php:480
+msgid "Check that the Apache rules are in .htaccess (between \"# BEGIN JakSar WebP & AVIF Converter\" and \"# END JakSar WebP & AVIF Converter\"), that mod_rewrite is on and that the site may use .htaccess (AllowOverride All). Saving the Settings tab writes the rules again."
+msgstr ""
+
+#. translators: %s: name of the cache or CDN, for example Cloudflare
+#: includes/class-serving-check.php:496
+#, php-format
+msgid "The answers come through %s, and it handled the Accept header correctly."
+msgstr ""
+
+#: includes/class-serving-check.php:505
+msgid "The site could not call itself. Some hosts block that. It does not say whether visitors get the converted copies: open an image of your site in a browser and look at its type under Network in the developer tools."
 msgstr ""
 
 #: includes/integrations/class-media-library.php:36
