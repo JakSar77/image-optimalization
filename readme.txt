@@ -5,7 +5,7 @@ Tags: webp, avif, webp-converter, image-converter, wp-cli
 Requires at least: 5.5
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 2.1.2
+Stable tag: 2.1.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -196,6 +196,9 @@ No. There is zero telemetry, no external API calls, no "ping the author" code. G
 5. Attachment edit screen — per-size conversion status and savings
 
 == Changelog ==
+
+= 2.1.3 =
+* Fix: the card under the tabs of the admin page touched them. A rule of WordPress itself (`.wrap h2.nav-tab-wrapper`) took the space below and inside the tabs away, on every tab. The tabs keep their space now.
 
 = 2.1.2 =
 * New: *Check that visitors get the converted images* in the Tools tab and `wp jaksar-converter check`. The plugin asks the site for one of its own converted images, as a browser does, and reports whether the server hands out the copy, whether the original still goes to a browser that does not ask for it, whether the answers say `Vary: Accept`, and whether a cache or CDN in front of the site ignores the Accept header. It gives advice for Apache, Nginx and caches, and changes nothing.

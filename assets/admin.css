@@ -286,6 +286,9 @@
    TABS — modern pill segmented control
    ================================================================== */
 
+/* WordPress core styles ".wrap h2.nav-tab-wrapper" with margin: 0 and padding-bottom: 0 (specificity 0,2,1). That beats a
+   plain ".io-tabs" and swallows the space below the tabs, so the first card touched them. The extra classes win. */
+.jaksar-converter-wrap h2.io-tabs.nav-tab-wrapper,
 .io-tabs {
 	display: inline-flex;
 	flex-wrap: wrap;

@@ -6,6 +6,15 @@ project adheres loosely to [Semantic Versioning](https://semver.org/spec/v2.0.0.
 
 The same changelog in WordPress.org readme format lives in `readme.txt`.
 
+## [2.1.3] — 2026-12-15
+
+### Fixed
+- The first card of every tab of the admin page touched the tabs above it. The
+  core rule `.wrap h2.nav-tab-wrapper` (`margin: 0`, `padding-bottom: 0`,
+  specificity 0,2,1) beat the plain `.io-tabs` selector and removed the space
+  below and inside the tabs. The rule in `assets/admin.css` now names
+  `.jaksar-converter-wrap h2.io-tabs.nav-tab-wrapper` and wins.
+
 ## [2.1.2] — 2026-12-15
 
 ### Added
